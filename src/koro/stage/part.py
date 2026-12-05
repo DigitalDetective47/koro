@@ -375,17 +375,17 @@ class MovingTile(BasePart):
         self._dest_z = value
 
     def __repr__(self) -> str:
-        output: Final[list[str]] = [
+        with StringIO(
             f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, dest_x={self.dest_x!r}, dest_y={self.dest_y!r}, dest_z={self.dest_z!r}, shape={self.shape!r}"
-        ]
-        if self.speed != 1.0:
-            output.append(f", speed={self.speed!r}")
-        if self.switch:
-            output.append(f", switch={self.switch!r}")
-        if self.walls:
-            output.append(f", walls={self.walls!r}")
-        output.append(")")
-        return "".join(output)
+        ) as ret:
+            if self.speed != 1.0:
+                ret.write(f", speed={self.speed!r}")
+            if self.switch:
+                ret.write(f", switch={self.switch!r}")
+            if self.walls:
+                ret.write(f", walls={self.walls!r}")
+            ret.write(")")
+            return ret.getvalue()
 
     @property
     def shape(
