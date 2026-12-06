@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, MutableSequence
+from collections.abc import Iterable, Sequence
 from enum import Enum, Flag, unique
+from io import StringIO
 from operator import index
 from sys import maxsize
 from typing import Any, Final, Iterator, Literal, Self, SupportsIndex, overload
@@ -73,17 +74,30 @@ class BasePart(ABC):
         y_rot: float,
         z_rot: float,
     ) -> None:
-        self.x_pos = x_pos
-        self.x_rot = x_rot
-        self.y_pos = y_pos
-        self.y_rot = y_rot
-        self.z_pos = z_pos
-        self.z_rot = z_rot
+        self._x_pos = x_pos
+        self._x_rot = x_rot
+        self._y_pos = y_pos
+        self._y_rot = y_rot
+        self._z_pos = z_pos
+        self._z_rot = z_rot
 
     @property
     @abstractmethod
     def cost(self) -> int:
         """The number of kororin points that this part costs to place."""
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+            )
+        )
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r})"
@@ -93,10 +107,6 @@ class BasePart(ABC):
         """Positive is right, negative is left"""
         return self._x_pos
 
-    @x_pos.setter
-    def x_pos(self, value: float, /) -> None:
-        self._x_pos = value
-
     @property
     def x_rot(self) -> float:
         """Represented in degrees from 0 to 360
@@ -104,18 +114,10 @@ class BasePart(ABC):
         """
         return self._x_rot
 
-    @x_rot.setter
-    def x_rot(self, value: float, /) -> None:
-        self._x_rot = value % 360
-
     @property
     def y_pos(self) -> float:
         """Positive is up, negative is down"""
         return self._y_pos
-
-    @y_pos.setter
-    def y_pos(self, value: float, /) -> None:
-        self._y_pos = value
 
     @property
     def y_rot(self) -> float:
@@ -124,18 +126,10 @@ class BasePart(ABC):
         """
         return self._y_rot
 
-    @y_rot.setter
-    def y_rot(self, value: float, /) -> None:
-        self._y_rot = value % 360
-
     @property
     def z_pos(self) -> float:
         """Positive is front, negative is back"""
         return self._z_pos
-
-    @z_pos.setter
-    def z_pos(self, value: float, /) -> None:
-        self._z_pos = value
 
     @property
     def z_rot(self) -> float:
@@ -143,10 +137,6 @@ class BasePart(ABC):
         Positive turns top face left, negative turns top face right
         """
         return self._z_rot
-
-    @z_rot.setter
-    def z_rot(self, value: float, /) -> None:
-        self._z_rot = value % 360
 
 
 class Part(BasePart):
@@ -168,7 +158,7 @@ class Part(BasePart):
         shape: PartModel | DecorationModel,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.shape = shape
+        self._shape = shape
 
     @property
     def cost(self) -> Literal[10, 15, 20]:
@@ -186,13 +176,36 @@ class Part(BasePart):
         else:
             return 10
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Part):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape == other.shape
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+            )
+        )
+
     @property
     def shape(self) -> PartModel | DecorationModel:
         return self._shape
-
-    @shape.setter
-    def shape(self, value: PartModel | DecorationModel, /) -> None:
-        self._shape = value
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, shape={self.shape!r})"
@@ -205,6 +218,18 @@ class Start(BasePart):
     def cost(self) -> Literal[0]:
         return 0
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Start):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
+
 
 class Goal(BasePart):
     __slots__ = ()
@@ -212,6 +237,18 @@ class Goal(BasePart):
     @property
     def cost(self) -> Literal[0]:
         return 0
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Goal):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
 
 
 class ProgressMarker(BasePart):
@@ -233,20 +270,43 @@ class ProgressMarker(BasePart):
         progress: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.progress = progress
+        self._progress = progress
 
     @property
     def cost(self) -> Literal[15, 0]:
         return 15 if self.progress & 1 else 0
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, ProgressMarker):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.progress == other.progress
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.progress & 1,
+            )
+        )
+
     @property
     def progress(self) -> Literal[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]:
         """The number displayed above the object. Controls which crystals are required to enable a respawn."""
         return self._progress
-
-    @progress.setter
-    def progress(self, value: Literal[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], /):
-        self._progress = value
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, progress={self.progress!r})"
@@ -322,14 +382,31 @@ class MovingTile(BasePart):
         switch: bool = False,
         walls: Walls = Walls(0),
     ) -> None:
+        match shape:
+            case PartModel.Tile20x20 | PartModel.TileA30x30:
+                pass
+            case PartModel.FunnelPipe | PartModel.StraightPipe:
+                if switch:
+                    raise ValueError("Moving pipes cannot be switches")
+            case _:
+                if walls:
+                    raise ValueError("Invalid shape for wall attachment")
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.dest_x = dest_x
-        self.dest_y = dest_y
-        self.dest_z = dest_z
+        self._dest_x = dest_x
+        self._dest_y = dest_y
+        self._dest_z = dest_z
         self._shape = shape
-        self.speed = speed  # type: ignore[assignment]
-        self.switch = switch
-        self.walls = walls
+        match speed:
+            case Speed.SLOW:
+                self._speed = 0.5
+            case Speed.NORMAL:
+                self._speed = 1.0
+            case Speed.FAST:
+                self._speed = 1.5
+            case _:
+                self._speed = speed
+        self._switch = switch
+        self._walls = walls
 
     @property
     def cost(self) -> Literal[20, 70, 35, 40, 50, 65]:
@@ -352,27 +429,49 @@ class MovingTile(BasePart):
         """Positive is right, negative is left"""
         return self._dest_x
 
-    @dest_x.setter
-    def dest_x(self, value: float, /) -> None:
-        self._dest_x = value
-
     @property
     def dest_y(self) -> float:
         return self._dest_y
-
-    @dest_y.setter
-    def dest_y(self, value: float, /) -> None:
-        """Positive is up, negative is down"""
-        self._dest_y = value
 
     @property
     def dest_z(self) -> float:
         """Positive is front, negative is back"""
         return self._dest_z
 
-    @dest_z.setter
-    def dest_z(self, value: float, /) -> None:
-        self._dest_z = value
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, MovingTile):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape == other.shape
+                and self.walls == other.walls
+                and self.dest_x == other.dest_x
+                and self.dest_y == other.dest_y
+                and self.dest_z == other.dest_z
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+                self.walls,
+                self.dest_x,
+                self.dest_y,
+                self.dest_z,
+            )
+        )
 
     def __repr__(self) -> str:
         with StringIO(
@@ -403,76 +502,18 @@ class MovingTile(BasePart):
         """The appearance of this moving tile."""
         return self._shape
 
-    @shape.setter
-    def shape(
-        self,
-        value: Literal[
-            PartModel.Tile10x10,
-            PartModel.Tile20x20,
-            PartModel.TileA30x30,
-            PartModel.TileA30x90,
-            PartModel.Tile90x90,
-            PartModel.HoleB90x90,
-            PartModel.FunnelPipe,
-            PartModel.StraightPipe,
-        ],
-        /,
-    ) -> None:
-        if (
-            value in frozenset({PartModel.FunnelPipe, PartModel.StraightPipe})
-            and self.switch
-        ):
-            raise ValueError("Moving pipes cannot be switches")
-        elif (
-            value not in frozenset({PartModel.Tile20x20, PartModel.TileA30x30})
-            and self.walls
-        ):
-            raise ValueError("Invalid shape for wall attachment")
-        else:
-            self._shape = value
-
     @property
     def speed(self) -> float:
         return self._speed
-
-    @speed.setter
-    def speed(self, value: Speed | float, /) -> None:
-        match value:
-            case Speed.SLOW:
-                self.speed = 0.5
-            case Speed.NORMAL:
-                self.speed = 1.0
-            case Speed.FAST:
-                self.speed = 1.5
-            case _:
-                self._speed = value
 
     @property
     def switch(self) -> bool:
         """Whether this moving tile must be touched in order to move."""
         return self._switch
 
-    @switch.setter
-    def switch(self, value: bool, /) -> None:
-        if value and self.shape in frozenset(
-            {PartModel.FunnelPipe, PartModel.StraightPipe}
-        ):
-            raise ValueError("Moving pipes cannot be switches")
-        else:
-            self._switch = value
-
     @property
     def walls(self) -> Walls:
         return self._walls
-
-    @walls.setter
-    def walls(self, value: Walls, /) -> None:
-        if not value or self.shape in frozenset(
-            {PartModel.Tile20x20, PartModel.TileA30x30}
-        ):
-            self._walls = value
-        else:
-            raise ValueError("Invalid shape for wall attachment")
 
 
 class FixedSpeedDevice(BasePart, ABC):
@@ -494,7 +535,21 @@ class FixedSpeedDevice(BasePart, ABC):
         speed: Speed = Speed.NORMAL,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.speed = speed
+        self._speed = speed
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.speed,
+            )
+        )
 
     def __repr__(self) -> str:
         return (
@@ -506,10 +561,6 @@ class FixedSpeedDevice(BasePart, ABC):
     @property
     def speed(self) -> Speed:
         return self._speed
-
-    @speed.setter
-    def speed(self, value: Speed, /) -> None:
-        self._speed = value
 
 
 class MovingCurve(FixedSpeedDevice):
@@ -530,11 +581,40 @@ class MovingCurve(FixedSpeedDevice):
         speed: Speed = Speed.NORMAL,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot, speed=speed)
-        self.shape = shape
+        self._shape = shape
 
     @property
     def cost(self) -> Literal[25]:
         return 25
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, MovingCurve):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape == other.shape
+                and self.speed == other.speed
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+                self.speed,
+            )
+        )
 
     def __repr__(self) -> str:
         return (
@@ -547,12 +627,6 @@ class MovingCurve(FixedSpeedDevice):
     def shape(self) -> Literal[PartModel.CurveS, PartModel.CurveM, PartModel.CurveL]:
         return self._shape
 
-    @shape.setter
-    def shape(
-        self, value: Literal[PartModel.CurveS, PartModel.CurveM, PartModel.CurveL], /
-    ) -> None:
-        self._shape = value
-
 
 class SlidingTile(BasePart):
     __slots__ = ()
@@ -560,6 +634,18 @@ class SlidingTile(BasePart):
     @property
     def cost(self) -> Literal[100]:
         return 100
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, SlidingTile):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
 
 
 class ConveyorBelt(BasePart):
@@ -579,11 +665,38 @@ class ConveyorBelt(BasePart):
         reversing: bool = False,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.reversing = reversing
+        self._reversing = reversing
 
     @property
     def cost(self) -> Literal[60]:
         return 60
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, ConveyorBelt):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.reversing == other.reversing
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.reversing,
+            )
+        )
 
     def __repr__(self) -> str:
         return (
@@ -595,10 +708,6 @@ class ConveyorBelt(BasePart):
     @property
     def reversing(self) -> bool:
         return self._reversing
-
-    @reversing.setter
-    def reversing(self, value: bool, /) -> None:
-        self._reversing = value
 
 
 class MagnetSegment(BasePart):
@@ -628,11 +737,38 @@ class MagnetSegment(BasePart):
         ],
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.shape = shape
+        self._shape = shape
 
     @property
     def cost(self) -> Literal[15]:
         return 15
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, MagnetSegment):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape == other.shape
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+            )
+        )
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, shape={self.shape!r})"
@@ -646,33 +782,25 @@ class MagnetSegment(BasePart):
     ]:
         return self._shape
 
-    @shape.setter
-    def shape(
-        self,
-        value: Literal[
-            DeviceModel.EndMagnet,
-            DeviceModel.StraightMagnet,
-            DeviceModel.CurveMagnetL,
-            DeviceModel.CurveMagnetS,
-        ],
-        /,
-    ) -> None:
-        self._shape = value
 
-
-class Magnet(BasePart, MutableSequence[MagnetSegment]):
+class Magnet(BasePart, Sequence[MagnetSegment]):
     __slots__ = ("_segments",)
 
-    _segments: list[MagnetSegment]
+    _segments: tuple[MagnetSegment, ...]
 
     def __init__(self, iterable: Iterable[MagnetSegment] = (), /) -> None:
-        self._segments = list(iterable)
-
-    def append(self, value: MagnetSegment) -> None:
-        return self._segments.append(value)
-
-    def clear(self) -> None:
-        self._segments.clear()
+        self._segments = tuple(iterable)
+        if len(self) < 2:
+            raise ValueError("Magnets must contain at least 2 elements")
+        elif len(frozenset(self)) < len(self):
+            raise ValueError("Magnets may not contain duplicate elements")
+        elif (
+            self[0].shape != DeviceModel.EndMagnet
+            or self[-1].shape != DeviceModel.EndMagnet
+        ):
+            raise ValueError("Magnets must have Magnet Ends at their endpoints")
+        elif any(segment.shape == DeviceModel.EndMagnet for segment in self[1:-1]):
+            raise ValueError("Magnets may not have Magnet Ends in their middle")
 
     def __contains__(self, value: Any, /) -> bool:
         return value in self._segments
@@ -681,39 +809,34 @@ class Magnet(BasePart, MutableSequence[MagnetSegment]):
     def cost(self) -> int:
         return sum(segment.cost for segment in self)
 
-    def count(self, value: Any) -> int:
-        return self._segments.count(value)
+    def count(self, value: Any) -> Literal[0, 1]:
+        return 1 if value in self else 0
 
-    def __delitem__(self, index: SupportsIndex | slice, /) -> None:
-        del self._segments[index]
-
-    def extend(self, iterable: Iterable[MagnetSegment], /) -> None:
-        self._segments.extend(iterable)
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Magnet):
+            return self._segments == other._segments
+        return NotImplemented
 
     @overload
     def __getitem__(self, index: SupportsIndex, /) -> MagnetSegment:
         pass
 
     @overload
-    def __getitem__(self, index: slice, /) -> MutableSequence[MagnetSegment]:
+    def __getitem__(self, index: slice, /) -> Sequence[MagnetSegment]:
         pass
 
     def __getitem__(
         self, index: SupportsIndex | slice, /
-    ) -> MagnetSegment | MutableSequence[MagnetSegment]:
+    ) -> MagnetSegment | Sequence[MagnetSegment]:
         return self._segments[index]
 
-    def __iadd__(self, value: Iterable[MagnetSegment], /) -> Self:
-        self._segments += value
-        return self
+    def __hash__(self) -> int:
+        return hash(self._segments)
 
     def index(
         self, value: Any, start: SupportsIndex = 0, stop: SupportsIndex = maxsize, /
     ) -> int:
         return self._segments.index(value, start, stop)
-
-    def insert(self, index: SupportsIndex, value: MagnetSegment, /) -> None:
-        return self._segments.insert(index, value)
 
     def __iter__(self) -> Iterator[MagnetSegment]:
         return iter(self._segments)
@@ -721,47 +844,16 @@ class Magnet(BasePart, MutableSequence[MagnetSegment]):
     def __len__(self) -> int:
         return len(self._segments)
 
-    def pop(self, index: SupportsIndex = -1, /) -> MagnetSegment:
-        return self._segments.pop(index)
-
-    def remove(self, value: MagnetSegment, /) -> None:
-        self._segments.remove(value)
-
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._segments!r})"
 
-    def reverse(self) -> None:
-        self._segments.reverse()
-
     def __reversed__(self) -> Iterator[MagnetSegment]:
         return reversed(self._segments)
-
-    @overload
-    def __setitem__(self, index: SupportsIndex, value: MagnetSegment, /) -> None:
-        pass
-
-    @overload
-    def __setitem__(self, slice: slice, value: Iterable[MagnetSegment], /) -> None:
-        pass
-
-    def __setitem__(
-        self,
-        index: SupportsIndex | slice,
-        value: MagnetSegment | Iterable[MagnetSegment],
-        /,
-    ) -> None:
-        self._segments[index] = value  # type: ignore
 
     @property
     def x_pos(self) -> float:
         """Positive is right, negative is left"""
         return self[-1].x_pos
-
-    @x_pos.setter
-    def x_pos(self, value: float, /) -> None:
-        offset: float = value - self.x_pos
-        for segment in self:
-            segment.x_pos += offset
 
     @property
     def x_rot(self) -> float:
@@ -770,23 +862,10 @@ class Magnet(BasePart, MutableSequence[MagnetSegment]):
         """
         return self[-1].x_rot
 
-    @x_rot.setter
-    def x_rot(self, value: float, /) -> None:
-        """Positions of segments are not updated."""
-        offset: float = value - self.x_rot
-        for segment in self:
-            segment.x_rot += offset
-
     @property
     def y_pos(self) -> float:
         """Positive is up, negative is down"""
         return self[-1].y_pos
-
-    @y_pos.setter
-    def y_pos(self, value: float, /) -> None:
-        offset: float = value - self.y_pos
-        for segment in self:
-            segment.y_pos += offset
 
     @property
     def y_rot(self) -> float:
@@ -795,23 +874,10 @@ class Magnet(BasePart, MutableSequence[MagnetSegment]):
         """
         return self[-1].y_rot
 
-    @y_rot.setter
-    def y_rot(self, value: float, /) -> None:
-        """Positions of segments are not updated."""
-        offset: float = value - self.y_rot
-        for segment in self:
-            segment.y_rot += offset
-
     @property
     def z_pos(self) -> float:
         """Positive is front, negative is back"""
         return self[-1].z_pos
-
-    @z_pos.setter
-    def z_pos(self, value: float, /) -> None:
-        offset: float = value - self.z_pos
-        for segment in self:
-            segment.z_pos += offset
 
     @property
     def z_rot(self) -> float:
@@ -819,13 +885,6 @@ class Magnet(BasePart, MutableSequence[MagnetSegment]):
         Positive turns top face left, negative turns top face right
         """
         return self[-1].z_rot
-
-    @z_rot.setter
-    def z_rot(self, value: float, /) -> None:
-        """Positions of segments are not updated."""
-        offset: float = value - self.z_rot
-        for segment in self:
-            segment.z_rot += offset
 
 
 class DashTunnel(BasePart):
@@ -845,7 +904,7 @@ class DashTunnel(BasePart):
         shape: Literal[DeviceModel.DashTunnelA, DeviceModel.DashTunnelB],
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.shape = shape
+        self._shape = shape
 
     @property
     def cost(self) -> Literal[35, 100]:
@@ -855,18 +914,39 @@ class DashTunnel(BasePart):
             case DeviceModel.DashTunnelB:
                 return 100
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, DashTunnel):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape == other.shape
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+            )
+        )
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, shape={self.shape!r})"
 
     @property
     def shape(self) -> Literal[DeviceModel.DashTunnelA, DeviceModel.DashTunnelB]:
         return self._shape
-
-    @shape.setter
-    def shape(
-        self, value: Literal[DeviceModel.DashTunnelA, DeviceModel.DashTunnelB], /
-    ) -> None:
-        self._shape = value
 
 
 class SeesawBlock(BasePart):
@@ -888,20 +968,45 @@ class SeesawBlock(BasePart):
         shape: Literal[DeviceModel.SeesawLBlock, DeviceModel.SeesawIBlock],
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.auto = auto
-        self.shape = shape
+        self._auto = auto
+        self._shape = shape
 
     @property
     def auto(self) -> bool:
         return self._auto
 
-    @auto.setter
-    def auto(self, value: bool, /) -> None:
-        self._auto = value
-
     @property
     def cost(self) -> Literal[100]:
         return 100
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, SeesawBlock):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.auto == other.auto
+                and self.shape == other.shape
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.auto,
+                self.shape,
+            )
+        )
 
     def __repr__(self) -> str:
         return (
@@ -914,12 +1019,6 @@ class SeesawBlock(BasePart):
     def shape(self) -> Literal[DeviceModel.SeesawLBlock, DeviceModel.SeesawIBlock]:
         return self._shape
 
-    @shape.setter
-    def shape(
-        self, value: Literal[DeviceModel.SeesawLBlock, DeviceModel.SeesawIBlock], /
-    ) -> None:
-        self._shape = value
-
 
 class Cannon(BasePart):
     __slots__ = ()
@@ -927,6 +1026,18 @@ class Cannon(BasePart):
     @property
     def cost(self) -> Literal[30]:
         return 30
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Cannon):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
 
 
 class Drawbridge(BasePart):
@@ -936,6 +1047,18 @@ class Drawbridge(BasePart):
     def cost(self) -> Literal[50]:
         return 50
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Drawbridge):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
+
 
 class Turntable(FixedSpeedDevice):
     __slots__ = ()
@@ -943,6 +1066,19 @@ class Turntable(FixedSpeedDevice):
     @property
     def cost(self) -> Literal[50]:
         return 50
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Turntable):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.speed == other.speed
+            )
+        return NotImplemented
 
 
 class Bumper(BasePart):
@@ -962,19 +1098,42 @@ class Bumper(BasePart):
         powerful: bool = False,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.powerful = powerful
+        self._powerful = powerful
 
     @property
     def cost(self) -> Literal[20]:
         return 20
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Bumper):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.powerful == other.powerful
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.powerful,
+            )
+        )
+
     @property
     def powerful(self) -> bool:
         return self._powerful
-
-    @powerful.setter
-    def powerful(self, value: bool, /) -> None:
-        self._powerful = value
 
     def __repr__(self) -> str:
         return (
@@ -991,6 +1150,18 @@ class Thorn(BasePart):
     def cost(self) -> Literal[35]:
         return 35
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Thorn):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
+
 
 class Gear(FixedSpeedDevice):
     __slots__ = ()
@@ -998,6 +1169,19 @@ class Gear(FixedSpeedDevice):
     @property
     def cost(self) -> Literal[50]:
         return 50
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Gear):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.speed == other.speed
+            )
+        return NotImplemented
 
 
 class Fan(BasePart):
@@ -1021,11 +1205,38 @@ class Fan(BasePart):
         ] = DeviceModel.Fan,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.wind_pattern = wind_pattern
+        self._wind_pattern = wind_pattern
 
     @property
     def cost(self) -> Literal[50]:
         return 50
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Fan):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.wind_pattern == other.wind_pattern
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.wind_pattern,
+            )
+        )
 
     def __repr__(self) -> str:
         return (
@@ -1040,14 +1251,6 @@ class Fan(BasePart):
     ) -> Literal[DeviceModel.Fan, DeviceModel.PowerfulFan, DeviceModel.TimerFan]:
         return self._wind_pattern
 
-    @wind_pattern.setter
-    def wind_pattern(
-        self,
-        value: Literal[DeviceModel.Fan, DeviceModel.PowerfulFan, DeviceModel.TimerFan],
-        /,
-    ) -> None:
-        self._wind_pattern = value
-
 
 class Spring(BasePart):
     __slots__ = ()
@@ -1055,6 +1258,18 @@ class Spring(BasePart):
     @property
     def cost(self) -> Literal[25]:
         return 25
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Fan):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
 
 
 @unique
@@ -1083,7 +1298,21 @@ class TimedDevice(BasePart, ABC):
         timing: MovementTiming,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.timing = timing
+        self._timing = timing
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.timing,
+            )
+        )
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, timing={self.timing!r})"
@@ -1091,10 +1320,6 @@ class TimedDevice(BasePart, ABC):
     @property
     def timing(self) -> MovementTiming:
         return self._timing
-
-    @timing.setter
-    def timing(self, value: MovementTiming, /) -> None:
-        self._timing = value
 
 
 class Punch(TimedDevice):
@@ -1104,6 +1329,19 @@ class Punch(TimedDevice):
     def cost(self) -> Literal[30]:
         return 30
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Punch):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.timing == other.timing
+            )
+        return NotImplemented
+
 
 class Press(TimedDevice):
     __slots__ = ()
@@ -1111,6 +1349,19 @@ class Press(TimedDevice):
     @property
     def cost(self) -> Literal[50]:
         return 50
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Press):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.timing == other.timing
+            )
+        return NotImplemented
 
 
 class Scissors(TimedDevice):
@@ -1120,6 +1371,19 @@ class Scissors(TimedDevice):
     def cost(self) -> Literal[70]:
         return 70
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Scissors):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.timing == other.timing
+            )
+        return NotImplemented
+
 
 class MagnifyingGlass(BasePart):
     __slots__ = ()
@@ -1127,6 +1391,18 @@ class MagnifyingGlass(BasePart):
     @property
     def cost(self) -> Literal[200]:
         return 200
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, MagnifyingGlass):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
 
 
 class UpsideDownStageDevice(BasePart):
@@ -1136,6 +1412,18 @@ class UpsideDownStageDevice(BasePart):
     def cost(self) -> Literal[50]:
         return 50
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, UpsideDownStageDevice):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
+
 
 class UpsideDownBall(BasePart):
     __slots__ = ()
@@ -1143,6 +1431,18 @@ class UpsideDownBall(BasePart):
     @property
     def cost(self) -> Literal[25]:
         return 25
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, UpsideDownBall):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
 
 
 class SizeTunnel(BasePart):
@@ -1162,11 +1462,38 @@ class SizeTunnel(BasePart):
         size: Literal[DeviceModel.SmallTunnel, DeviceModel.BigTunnel],
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.size = size
+        self._size = size
 
     @property
     def cost(self) -> Literal[50]:
         return 50
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, SizeTunnel):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.size == other.size
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.size,
+            )
+        )
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, size={self.size!r})"
@@ -1174,12 +1501,6 @@ class SizeTunnel(BasePart):
     @property
     def size(self) -> Literal[DeviceModel.SmallTunnel, DeviceModel.BigTunnel]:
         return self._size
-
-    @size.setter
-    def size(
-        self, value: Literal[DeviceModel.SmallTunnel, DeviceModel.BigTunnel], /
-    ) -> None:
-        self._size = value
 
 
 class TrainTrack(BasePart):
@@ -1209,11 +1530,38 @@ class TrainTrack(BasePart):
         ],
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.shape = shape
+        self._shape = shape
 
     @property
     def cost(self) -> Literal[0, 20]:
         return 0 if self.shape is DeviceModel.EndTracks else 20
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, TrainTrack):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape == other.shape
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+            )
+        )
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, shape={self.shape!r})"
@@ -1229,24 +1577,11 @@ class TrainTrack(BasePart):
     ]:
         return self._shape
 
-    @shape.setter
-    def shape(
-        self,
-        value: Literal[
-            DeviceModel.EndTracks,
-            DeviceModel.LeftTracks,
-            DeviceModel.RightTracks,
-            DeviceModel.StraightTracks,
-        ],
-        /,
-    ) -> None:
-        self._shape = value
 
-
-class ToyTrain(BasePart, MutableSequence[TrainTrack]):
+class ToyTrain(BasePart, Sequence[TrainTrack]):
     __slots__ = ("_tracks",)
 
-    _tracks: list[TrainTrack]
+    _tracks: tuple[TrainTrack, ...]
 
     def __init__(
         self,
@@ -1260,54 +1595,65 @@ class ToyTrain(BasePart, MutableSequence[TrainTrack]):
         tracks: Iterable[TrainTrack] = (),
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self._tracks = list(tracks)
-
-    def append(self, value: TrainTrack) -> None:
-        return self._tracks.append(value)
-
-    def clear(self) -> None:
-        self._tracks.clear()
-
-    def __contains__(self, value: Any, /) -> bool:
-        return value in self._tracks
+        self._tracks = tuple(tracks)
+        if len(self) < 2:
+            raise ValueError("Toy Trains must contain at least 2 tracks")
+        elif len(frozenset(self)) < len(self):
+            raise ValueError("Toy Trains may not contain duplicate tracks")
+        elif (
+            self[0].shape != DeviceModel.EndTracks
+            or self[-1].shape != DeviceModel.EndTracks
+        ):
+            raise ValueError("Toy Trains must have Track Ends at their endpoints")
+        elif any(segment.shape == DeviceModel.EndTracks for segment in self[1:-1]):
+            raise ValueError("Toy Trains may not have Track Ends in their middle")
 
     @property
     def cost(self) -> int:
         return 100 + sum(track.cost for track in self)
 
-    def count(self, value: Any) -> int:
-        return self._tracks.count(value)
+    def __contains__(self, value: Any, /) -> bool:
+        return value in self._tracks
 
-    def __delitem__(self, index: SupportsIndex | slice, /) -> None:
-        del self._tracks[index]
+    def count(self, value: Any) -> Literal[0, 1]:
+        return 1 if value in self else 0
 
-    def extend(self, iterable: Iterable[TrainTrack], /) -> None:
-        self._tracks.extend(iterable)
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, ToyTrain):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self._tracks == other._tracks
+            )
+        return NotImplemented
 
     @overload
     def __getitem__(self, index: SupportsIndex, /) -> TrainTrack:
         pass
 
     @overload
-    def __getitem__(self, index: slice, /) -> MutableSequence[TrainTrack]:
+    def __getitem__(self, index: slice, /) -> Sequence[TrainTrack]:
         pass
 
     def __getitem__(
         self, index: SupportsIndex | slice, /
-    ) -> TrainTrack | MutableSequence[TrainTrack]:
+    ) -> TrainTrack | Sequence[TrainTrack]:
         return self._tracks[index]
 
-    def __iadd__(self, value: Iterable[TrainTrack], /) -> Self:
-        self._tracks += value
-        return self
+    def __hash__(self):
+        return hash(
+            (self.x_pos, self.y_pos, self.z_pos, self.x_rot, self.y_rot, self.z_rot)
+            + self._tracks
+        )
 
     def index(
         self, value: Any, start: SupportsIndex = 0, stop: SupportsIndex = maxsize, /
     ) -> int:
         return self._tracks.index(value, start, stop)
-
-    def insert(self, index: SupportsIndex, value: TrainTrack, /) -> None:
-        return self._tracks.insert(index, value)
 
     def __iter__(self) -> Iterator[TrainTrack]:
         return iter(self._tracks)
@@ -1315,33 +1661,11 @@ class ToyTrain(BasePart, MutableSequence[TrainTrack]):
     def __len__(self) -> int:
         return len(self._tracks)
 
-    def pop(self, index: SupportsIndex = -1, /) -> TrainTrack:
-        return self._tracks.pop(index)
-
-    def remove(self, value: TrainTrack, /) -> None:
-        self._tracks.remove(value)
-
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, tracks={self._tracks!r})"
 
-    def reverse(self) -> None:
-        self._tracks.reverse()
-
     def __reversed__(self) -> Iterator[TrainTrack]:
         return reversed(self._tracks)
-
-    @overload
-    def __setitem__(self, index: SupportsIndex, value: TrainTrack, /) -> None:
-        pass
-
-    @overload
-    def __setitem__(self, slice: slice, value: Iterable[TrainTrack], /) -> None:
-        pass
-
-    def __setitem__(
-        self, index: SupportsIndex | slice, value: TrainTrack | Iterable[TrainTrack], /
-    ) -> None:
-        self._tracks[index] = value  # type: ignore
 
 
 class Warp(BasePart):
@@ -1396,18 +1720,18 @@ class Warp(BasePart):
         return_dest_z: float,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.dest_x = dest_x
-        self.dest_y = dest_y
-        self.dest_z = dest_z
-        self.return_dest_x = return_dest_x
-        self.return_dest_y = return_dest_y
-        self.return_dest_z = return_dest_z
-        self.return_x_pos = return_x_pos
-        self.return_x_rot = return_x_rot
-        self.return_y_pos = return_y_pos
-        self.return_y_rot = return_y_rot
-        self.return_z_pos = return_z_pos
-        self.return_z_rot = return_z_rot
+        self._dest_x = dest_x
+        self._dest_y = dest_y
+        self._dest_z = dest_z
+        self._return_dest_x = return_dest_x
+        self._return_dest_y = return_dest_y
+        self._return_dest_z = return_dest_z
+        self._return_x_pos = return_x_pos
+        self._return_x_rot = return_x_rot
+        self._return_y_pos = return_y_pos
+        self._return_y_rot = return_y_rot
+        self._return_z_pos = return_z_pos
+        self._return_z_rot = return_z_rot
 
     @property
     def cost(self) -> Literal[25]:
@@ -1418,27 +1742,63 @@ class Warp(BasePart):
         """Positive is right, negative is left"""
         return self._dest_x
 
-    @dest_x.setter
-    def dest_x(self, value: float, /) -> None:
-        self._dest_x = value
-
     @property
     def dest_y(self) -> float:
         return self._dest_y
-
-    @dest_y.setter
-    def dest_y(self, value: float, /) -> None:
-        """Positive is up, negative is down"""
-        self._dest_y = value
 
     @property
     def dest_z(self) -> float:
         """Positive is front, negative is back"""
         return self._dest_z
 
-    @dest_z.setter
-    def dest_z(self, value: float, /) -> None:
-        self._dest_z = value
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Warp):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.dest_x == other.dest_x
+                and self.dest_y == other.dest_y
+                and self.dest_z == other.dest_z
+                and self.return_x_pos == other.return_x_pos
+                and self.return_y_pos == other.return_y_pos
+                and self.return_z_pos == other.return_z_pos
+                and self.return_x_rot == other.return_x_rot
+                and self.return_y_rot == other.return_y_rot
+                and self.return_z_rot == other.return_z_rot
+                and self.return_dest_x == other.return_dest_x
+                and self.return_dest_y == other.return_dest_y
+                and self.return_dest_z == other.return_dest_z
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.dest_x,
+                self.dest_y,
+                self.dest_z,
+                self.return_x_pos,
+                self.return_y_pos,
+                self.return_z_pos,
+                self.return_x_rot,
+                self.return_y_rot,
+                self.return_z_rot,
+                self.return_dest_x,
+                self.return_dest_y,
+                self.return_dest_z,
+            )
+        )
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, dest_x={self.dest_x!r}, dest_y={self.dest_y!r}, dest_z={self.dest_z!r}, return_x_pos={self.return_x_pos}, return_y_pos={self.return_y_pos}, return_z_pos={self.return_z_pos}, return_x_rot={self.return_x_rot}, return_y_rot={self.return_y_rot}, return_z_rot={self.return_z_rot}, return_dest_x={self.return_dest_x}, return_dest_y={self.return_dest_y}, return_dest_z={self.return_dest_z})"
@@ -1448,36 +1808,19 @@ class Warp(BasePart):
         """Positive is right, negative is left"""
         return self._return_dest_x
 
-    @return_dest_x.setter
-    def return_dest_x(self, value: float, /) -> None:
-        self._return_dest_x = value
-
     @property
     def return_dest_y(self) -> float:
         return self._return_dest_y
-
-    @return_dest_y.setter
-    def return_dest_y(self, value: float, /) -> None:
-        """Positive is up, negative is down"""
-        self._return_dest_y = value
 
     @property
     def return_dest_z(self) -> float:
         """Positive is front, negative is back"""
         return self._return_dest_z
 
-    @return_dest_z.setter
-    def return_dest_z(self, value: float, /) -> None:
-        self._return_dest_z = value
-
     @property
     def return_x_pos(self) -> float:
         """Positive is right, negative is left"""
         return self._return_x_pos
-
-    @return_x_pos.setter
-    def return_x_pos(self, value: float, /) -> None:
-        self._return_x_pos = value
 
     @property
     def return_x_rot(self) -> float:
@@ -1486,18 +1829,10 @@ class Warp(BasePart):
         """
         return self._return_x_rot
 
-    @return_x_rot.setter
-    def return_x_rot(self, value: float, /) -> None:
-        self._return_x_rot = value % 360
-
     @property
     def return_y_pos(self) -> float:
         """Positive is up, negative is down"""
         return self._return_y_pos
-
-    @return_y_pos.setter
-    def return_y_pos(self, value: float, /) -> None:
-        self._return_y_pos = value
 
     @property
     def return_y_rot(self) -> float:
@@ -1506,18 +1841,10 @@ class Warp(BasePart):
         """
         return self._return_y_rot
 
-    @return_y_rot.setter
-    def return_y_rot(self, value: float, /) -> None:
-        self._return_y_rot = value % 360
-
     @property
     def return_z_pos(self) -> float:
         """Positive is front, negative is back"""
         return self._return_z_pos
-
-    @return_z_pos.setter
-    def return_z_pos(self, value: float, /) -> None:
-        self._return_z_pos = value
 
     @property
     def return_z_rot(self) -> float:
@@ -1526,10 +1853,6 @@ class Warp(BasePart):
         """
         return self._return_z_rot
 
-    @return_z_rot.setter
-    def return_z_rot(self, value: float, /) -> None:
-        self._return_z_rot = value % 360
-
 
 class BlinkingTile(TimedDevice):
     __slots__ = ()
@@ -1537,6 +1860,19 @@ class BlinkingTile(TimedDevice):
     @property
     def cost(self) -> Literal[20]:
         return 20
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, BlinkingTile):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.timing == other.timing
+            )
+        return NotImplemented
 
 
 class MelodyTile(BasePart):
@@ -1608,11 +1944,38 @@ class MelodyTile(BasePart):
         ],
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.note = note
+        self._note = note
 
     @property
     def cost(self) -> Literal[20]:
         return 20
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, MelodyTile):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.note == other.note
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.note,
+            )
+        )
 
     @property
     def note(self) -> Literal[
@@ -1644,40 +2007,6 @@ class MelodyTile(BasePart):
     ]:
         return self._note
 
-    @note.setter
-    def note(
-        self,
-        value: Literal[
-            DeviceModel.MelodyTileLowG,
-            DeviceModel.MelodyTileLowGSharp,
-            DeviceModel.MelodyTileLowA,
-            DeviceModel.MelodyTileLowASharp,
-            DeviceModel.MelodyTileLowB,
-            DeviceModel.MelodyTileC,
-            DeviceModel.MelodyTileCSharp,
-            DeviceModel.MelodyTileD,
-            DeviceModel.MelodyTileDSharp,
-            DeviceModel.MelodyTileE,
-            DeviceModel.MelodyTileF,
-            DeviceModel.MelodyTileFSharp,
-            DeviceModel.MelodyTileG,
-            DeviceModel.MelodyTileGSharp,
-            DeviceModel.MelodyTileA,
-            DeviceModel.MelodyTileASharp,
-            DeviceModel.MelodyTileB,
-            DeviceModel.MelodyTileHighC,
-            DeviceModel.MelodyTileHighCSharp,
-            DeviceModel.MelodyTileHighD,
-            DeviceModel.MelodyTileHighDSharp,
-            DeviceModel.MelodyTileHighE,
-            DeviceModel.MelodyTileHighF,
-            DeviceModel.MelodyTileHighFSharp,
-            DeviceModel.MelodyTileHighG,
-        ],
-        /,
-    ) -> None:
-        self._note = value
-
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, note={self.note!r})"
 
@@ -1701,30 +2030,49 @@ class TextBox(BasePart):
         text_id: SupportsIndex,
     ) -> None:
         super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self.shape = shape
-        self.text_id = text_id  # type: ignore[assignment]
+        self._shape = shape
+        self._text_id = index(text_id)
 
     @property
     def cost(self) -> Literal[0]:
         return 0
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, TextBox):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape == other.shape
+                and self.text_id == other.text_id
+            )
+        return NotImplemented
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+                self.text_id,
+            )
+        )
+
     @property
     def shape(self) -> Literal[DeviceModel.CubicTextBox, DeviceModel.WallTextBox]:
         return self._shape
 
-    @shape.setter
-    def shape(
-        self, value: Literal[DeviceModel.CubicTextBox, DeviceModel.WallTextBox], /
-    ) -> None:
-        self._shape = value
-
     @property
     def text_id(self) -> int:
         return self._text_id
-
-    @text_id.setter
-    def text_id(self, value: SupportsIndex, /) -> None:
-        self._text_id = index(value)
 
 
 class KororinCapsule(BasePart):
@@ -1734,6 +2082,18 @@ class KororinCapsule(BasePart):
     def cost(self) -> Literal[0]:
         return 0
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, KororinCapsule):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
+
 
 class GreenCrystal(BasePart):
     __slots__ = ()
@@ -1742,6 +2102,18 @@ class GreenCrystal(BasePart):
     def cost(self) -> Literal[0]:
         return 0
 
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, GreenCrystal):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented
+
 
 class Ant(BasePart):
     __slots__ = ()
@@ -1749,3 +2121,15 @@ class Ant(BasePart):
     @property
     def cost(self) -> Literal[0]:
         return 0
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Ant):
+            return (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+            )
+        return NotImplemented

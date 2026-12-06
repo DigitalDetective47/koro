@@ -575,26 +575,29 @@ class XmlSlot(FileSlot):
         for group in groups.values():
             match DeviceModel(int(get_values(group[0], "model")[1])):
                 case DeviceModel.EndMagnet:
-                    m: Magnet = Magnet()
-                    for _, elem in sorted(group.items()):
-                        m.append(
+                    output.add(
+                        Magnet(
                             MagnetSegment(
                                 *get_pos_rot(elem),
                                 shape=DeviceModel(int(get_values(elem, "model")[1])),  # type: ignore[arg-type]
                             )
+                            for _, elem in sorted(group.items())
                         )
-                    output.add(m)
+                    )
                 case DeviceModel.ToyTrain:
-                    t: ToyTrain = ToyTrain(*get_pos_rot(group[0]))
-                    for i, elem in sorted(group.items()):
-                        if i:
-                            t.append(
+                    output.add(
+                        ToyTrain(
+                            *get_pos_rot(group[0]),
+                            tracks=(
                                 TrainTrack(
                                     *get_pos_rot(elem),
                                     shape=DeviceModel(int(get_values(elem, "model")[1])),  # type: ignore[arg-type]
                                 )
-                            )
-                    output.add(t)
+                                for i, elem in sorted(group.items())
+                                if i
+                            ),
+                        )
+                    )
                 case DeviceModel.Warp:
                     output.add(
                         Warp(

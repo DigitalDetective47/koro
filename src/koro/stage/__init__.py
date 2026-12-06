@@ -1,5 +1,6 @@
 from collections.abc import Iterable
 from enum import Enum, unique
+from typing import Any
 
 from .part import BasePart
 
@@ -78,6 +79,16 @@ class Stage(set[BasePart]):
     @edit_user.setter
     def edit_user(self, value: EditUser, /) -> None:
         self._edit_user = value
+
+    def __eq__(self, other: Any, /) -> bool:
+        if isinstance(other, Stage):
+            return (
+                self.edit_user == other.edit_user
+                and self.theme == other.theme
+                and self.tilt_lock == other.tilt_lock
+                and super().__eq__(other)
+            )
+        return NotImplemented
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({set(self)!r}, edit_user={self.edit_user!r}, theme={self.theme!r}, tilt_lock={self.tilt_lock!r})"
