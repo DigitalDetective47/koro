@@ -6,7 +6,7 @@ from enum import Enum, Flag, unique
 from io import StringIO
 from operator import index
 from sys import maxsize
-from typing import Any, Final, Iterator, Literal, Self, SupportsIndex, overload
+from typing import Any, Iterator, Literal, SupportsIndex, overload
 
 from .model import DecorationModel, DeviceModel, PartModel
 
