@@ -1,4 +1,4 @@
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from io import BytesIO
 from pathlib import Path
 from re import Match, fullmatch
@@ -16,13 +16,11 @@ else:
     StrPath = Any
 
 
-__all__ = ["SaveSlot"]
+__all__: Final[Sequence[str]] = ("SaveSlot",)
 
-_REGION_OFFSETS: Final[Mapping[StageID.Region, int]] = {
-    StageID.Region.ORIGINAL: 0,
-    StageID.Region.FRIEND: 20,
-    StageID.Region.HUDSON: 40,
-}
+_REGION_OFFSETS: Final[Mapping[StageID.Region, int]] = frozendict(
+    {StageID.Region.ORIGINAL: 0, StageID.Region.FRIEND: 20, StageID.Region.HUDSON: 40}
+)
 _SIZE_LIMIT: Final[int] = 156864
 
 

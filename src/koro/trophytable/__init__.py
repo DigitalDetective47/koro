@@ -1,11 +1,11 @@
 from abc import ABC, abstractmethod
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import timedelta
-from typing import Any, Literal
+from typing import Any, Final, Literal
 
 from .. import StageID
 
-__all__ = ["TrophyRow", "TrophyTable"]
+__all__: Final[Sequence[str]] = ("TrophyRow", "TrophyTable")
 
 
 class TrophyRow:

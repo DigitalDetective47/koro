@@ -1,8 +1,9 @@
+from collections.abc import Sequence
 from enum import Enum, auto, unique
 from operator import index
 from typing import Any, Final, Optional, SupportsIndex
 
-__all__ = [
+__all__: Final[Sequence[str]] = (
     "Ant",
     "BasePart",
     "BinSlot",
@@ -58,7 +59,7 @@ __all__ = [
     "UpsideDownStageDevice",
     "Warp",
     "XmlSlot",
-]
+)
 
 
 class StageID:
@@ -93,28 +94,30 @@ class StageID:
 
         @property
         def num_stages(self) -> int:
-            return {
-                type(self).THE_EMPTY_LOT: 11,
-                type(self).NEIGHBORS_HOUSE: 11,
-                type(self).SIZZLIN_DESERT: 11,
-                type(self).CHILL_MOUNTAIN: 11,
-                type(self).OCEAN_TREASURE: 11,
-                type(self).SPACE_STATION: 11,
-                type(self).STUMP_TEMPLE: 10,
-                type(self).CANDY_ISLAND: 10,
-                type(self).CANDY_ISLAND_2: 10,
-                type(self).HAUNTED_HOUSE: 10,
-                type(self).HAUNTED_HOUSE_DARKNESS: 10,
-                type(self).CITY: 10,
-                type(self).NIGHT_CITY: 10,
-                type(self).TUTORIAL: 10,
-                type(self).WII_BALANCE_BOARD: 100,
-                type(self).RANKING_STAGE: 10,
-                type(self).ORIGINAL: 20,
-                type(self).FRIEND: 20,
-                type(self).HUDSON: 20,
-                type(self).SURVIVAL: 8,
-            }[self]
+            return frozendict(
+                {
+                    type(self).THE_EMPTY_LOT: 11,
+                    type(self).NEIGHBORS_HOUSE: 11,
+                    type(self).SIZZLIN_DESERT: 11,
+                    type(self).CHILL_MOUNTAIN: 11,
+                    type(self).OCEAN_TREASURE: 11,
+                    type(self).SPACE_STATION: 11,
+                    type(self).STUMP_TEMPLE: 10,
+                    type(self).CANDY_ISLAND: 10,
+                    type(self).CANDY_ISLAND_2: 10,
+                    type(self).HAUNTED_HOUSE: 10,
+                    type(self).HAUNTED_HOUSE_DARKNESS: 10,
+                    type(self).CITY: 10,
+                    type(self).NIGHT_CITY: 10,
+                    type(self).TUTORIAL: 10,
+                    type(self).WII_BALANCE_BOARD: 100,
+                    type(self).RANKING_STAGE: 10,
+                    type(self).ORIGINAL: 20,
+                    type(self).FRIEND: 20,
+                    type(self).HUDSON: 20,
+                    type(self).SURVIVAL: 8,
+                }
+            )[self]
 
     __slots__ = ("_difficulty", "_number", "_region")
     __match_args__ = ("region", "number", "difficulty")
@@ -130,16 +133,18 @@ class StageID:
         difficulty: Optional[Difficulty] = None,
         /,
     ) -> None:
-        difficulty_expected: Final[bool] = region in {
-            self.Region.THE_EMPTY_LOT,
-            self.Region.NEIGHBORS_HOUSE,
-            self.Region.SIZZLIN_DESERT,
-            self.Region.CHILL_MOUNTAIN,
-            self.Region.OCEAN_TREASURE,
-            self.Region.SPACE_STATION,
-            self.Region.STUMP_TEMPLE,
-            self.Region.SURVIVAL,
-        }
+        difficulty_expected: Final[bool] = region in frozenset(
+            {
+                self.Region.THE_EMPTY_LOT,
+                self.Region.NEIGHBORS_HOUSE,
+                self.Region.SIZZLIN_DESERT,
+                self.Region.CHILL_MOUNTAIN,
+                self.Region.OCEAN_TREASURE,
+                self.Region.SPACE_STATION,
+                self.Region.STUMP_TEMPLE,
+                self.Region.SURVIVAL,
+            }
+        )
         if difficulty_expected and difficulty is None:
             raise ValueError(f"{region} requires a difficulty")
         elif not difficulty_expected and difficulty is not None:
@@ -185,12 +190,14 @@ class StageID:
         return f"{type(self).__name__}({self.region!r}, {self.number!r}, {self.difficulty!r})"
 
     def __str__(self) -> str:
-        difficulty_string: Final[str] = {
-            self.Difficulty.EASY: " (Easy)",
-            self.Difficulty.NORMAL: " (Normal)",
-            self.Difficulty.HARD: " (Hard)",
-            None: "",
-        }[self.difficulty]
+        difficulty_string: Final[str] = frozendict(
+            {
+                self.Difficulty.EASY: " (Easy)",
+                self.Difficulty.NORMAL: " (Normal)",
+                self.Difficulty.HARD: " (Hard)",
+                None: "",
+            }
+        )[self.difficulty]
         region_name: str
         if self.region is self.Region.SURVIVAL:
             region_name = (
@@ -205,27 +212,29 @@ class StageID:
             )[self.number - 1]
             return f"Survival: {region_name}{difficulty_string}"
         else:
-            region_name = {
-                self.Region.THE_EMPTY_LOT: "The Empty Lot",
-                self.Region.NEIGHBORS_HOUSE: "Neighbor's House",
-                self.Region.SIZZLIN_DESERT: "Sizzlin' Desert",
-                self.Region.CHILL_MOUNTAIN: "Chill Mountain",
-                self.Region.OCEAN_TREASURE: "Ocean Treasure",
-                self.Region.SPACE_STATION: "Space Station",
-                self.Region.STUMP_TEMPLE: "Stump Temple",
-                self.Region.CANDY_ISLAND: "Candy Island",
-                self.Region.CANDY_ISLAND_2: "Candy Island 2",
-                self.Region.HAUNTED_HOUSE: "Haunted House",
-                self.Region.HAUNTED_HOUSE_DARKNESS: "Haunted House Darkness",
-                self.Region.CITY: "City",
-                self.Region.NIGHT_CITY: "Night City",
-                self.Region.TUTORIAL: "Tutorial",
-                self.Region.WII_BALANCE_BOARD: "Wii Balance Board",
-                self.Region.RANKING_STAGE: "Ranking Stage",
-                self.Region.ORIGINAL: "Original",
-                self.Region.FRIEND: "Friend",
-                self.Region.HUDSON: "Hudson",
-            }[self.region]
+            region_name = frozendict(
+                {
+                    self.Region.THE_EMPTY_LOT: "The Empty Lot",
+                    self.Region.NEIGHBORS_HOUSE: "Neighbor's House",
+                    self.Region.SIZZLIN_DESERT: "Sizzlin' Desert",
+                    self.Region.CHILL_MOUNTAIN: "Chill Mountain",
+                    self.Region.OCEAN_TREASURE: "Ocean Treasure",
+                    self.Region.SPACE_STATION: "Space Station",
+                    self.Region.STUMP_TEMPLE: "Stump Temple",
+                    self.Region.CANDY_ISLAND: "Candy Island",
+                    self.Region.CANDY_ISLAND_2: "Candy Island 2",
+                    self.Region.HAUNTED_HOUSE: "Haunted House",
+                    self.Region.HAUNTED_HOUSE_DARKNESS: "Haunted House Darkness",
+                    self.Region.CITY: "City",
+                    self.Region.NIGHT_CITY: "Night City",
+                    self.Region.TUTORIAL: "Tutorial",
+                    self.Region.WII_BALANCE_BOARD: "Wii Balance Board",
+                    self.Region.RANKING_STAGE: "Ranking Stage",
+                    self.Region.ORIGINAL: "Original",
+                    self.Region.FRIEND: "Friend",
+                    self.Region.HUDSON: "Hudson",
+                }
+            )[self.region]
             return f"{region_name} {self.number:02}{difficulty_string}"
 
 

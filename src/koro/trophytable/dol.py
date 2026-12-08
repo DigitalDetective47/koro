@@ -14,7 +14,7 @@ else:
     StrPath = Any
 
 
-__all__ = ["DolTrophyTable"]
+__all__: Final[Sequence[str]] = ("DolTrophyTable",)
 
 
 class DolTrophyTable(TrophyTable):
@@ -87,21 +87,26 @@ class DolTrophyTable(TrophyTable):
             range(1, 9),
         )
     )
-    pal_addresses: Final[Mapping[int, Sequence[StageID]]] = {
-        0x3EB9C8: main_segment,
-        0x3EF968: survival_segment,
-        0x3F1AA8: tuple(
-            StageID(StageID.Region.WII_BALANCE_BOARD, number)
-            for number in range(1, 101)
-        ),
-    }
-    ntsc_addresses: Final[Mapping[int, Sequence[StageID]]] = {
-        0x3EB728: main_segment,
-        0x3EF6C8: survival_segment,
-        0x3F1808: tuple(
-            StageID(StageID.Region.WII_BALANCE_BOARD, number) for number in range(1, 31)
-        ),
-    }
+    pal_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+        {
+            0x3EB9C8: main_segment,
+            0x3EF968: survival_segment,
+            0x3F1AA8: tuple(
+                StageID(StageID.Region.WII_BALANCE_BOARD, number)
+                for number in range(1, 101)
+            ),
+        }
+    )
+    ntsc_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+        {
+            0x3EB728: main_segment,
+            0x3EF6C8: survival_segment,
+            0x3F1808: tuple(
+                StageID(StageID.Region.WII_BALANCE_BOARD, number)
+                for number in range(1, 31)
+            ),
+        }
+    )
 
     __match_args__ = ("path",)
     __slots__ = ("_path",)

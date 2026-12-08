@@ -6,11 +6,11 @@ from enum import Enum, Flag, unique
 from io import StringIO
 from operator import index
 from sys import maxsize
-from typing import Any, Iterator, Literal, SupportsIndex, overload
+from typing import Any, Final, Iterator, Literal, SupportsIndex, overload
 
 from .model import DecorationModel, DeviceModel, PartModel
 
-__all__ = [
+__all__: Final[Sequence[str]] = (
     "Ant",
     "BasePart",
     "BlinkingTile",
@@ -49,7 +49,7 @@ __all__ = [
     "UpsideDownBall",
     "UpsideDownStageDevice",
     "Warp",
-]
+)
 
 
 class BasePart(ABC):

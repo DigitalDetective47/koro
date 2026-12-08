@@ -1,7 +1,8 @@
+from collections.abc import Sequence
 from enum import Enum, unique
-from typing import TypeAlias
+from typing import Final, TypeAlias
 
-__all__ = ["DecorationModel", "DeviceModel", "Model", "PartModel"]
+__all__: Final[Sequence[str]] = ("DecorationModel", "DeviceModel", "Model", "PartModel")
 
 
 @unique

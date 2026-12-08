@@ -1,8 +1,10 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from typing import Final
 
 from ..stage import Stage
 
-__all__ = ["Slot"]
+__all__: Final[Sequence[str]] = ("Slot",)
 
 
 class Slot(ABC):

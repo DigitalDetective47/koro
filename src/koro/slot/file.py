@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
@@ -11,7 +12,7 @@ else:
     StrPath = Any
 
 
-__all__ = ["FileSlot"]
+__all__: Final[Sequence[str]] = ("FileSlot",)
 
 
 class FileSlot(Slot, ABC):

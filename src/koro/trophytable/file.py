@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any, Final
 
 from .. import StageID
 from . import TrophyRow, TrophyTable
@@ -11,7 +11,7 @@ else:
     StrOrBytesPath = Any
 
 
-__all__ = ["FileTrophyTable"]
+__all__: Final[Sequence[str]] = ("FileTrophyTable",)
 
 
 class FileTrophyTable(TrophyTable, ABC):

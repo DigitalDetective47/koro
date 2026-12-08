@@ -52,7 +52,7 @@ from ..stage.part import (
 )
 from .file import FileSlot
 
-__all__ = ["XmlSlot"]
+__all__: Final[Sequence[str]] = ("XmlSlot",)
 
 
 class XmlSlot(FileSlot):
