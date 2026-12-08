@@ -33,6 +33,13 @@ class TrophyRow:
             raise ValueError(
                 f"TrophyRow does not support times longer than {timedelta(minutes=99, seconds=59, milliseconds=990)}"
             )
+        elif (
+            platinum % timedelta(milliseconds=10)
+            or gold % timedelta(milliseconds=10)
+            or silver % timedelta(milliseconds=10)
+            or bronze % timedelta(milliseconds=10)
+        ):
+            raise ValueError("TrophyRow times must be divisible by 10ms")
         self._bronze = bronze
         self._gold = gold
         self._platinum = platinum
