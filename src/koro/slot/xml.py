@@ -1,4 +1,4 @@
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, MutableMapping, Sequence
 from io import StringIO
 from itertools import chain
 from os import SEEK_END
@@ -102,7 +102,7 @@ class XmlSlot(FileSlot):
             theme=Theme(int(editinfo.find("THEME").text.strip())),  # type: ignore[union-attr]
             tilt_lock=False if editinfo.find("LOCK") is None else bool(int(editinfo.find("LOCK").text.strip())),  # type: ignore[union-attr]
         )
-        groups: Final[dict[int, dict[int, Element]]] = {}
+        groups: Final[MutableMapping[int, MutableMapping[int, Element]]] = {}
         for elem in root.find("STAGEDATA") or ():
             match elem.tag:
                 case "EDIT_LIGHT" | "EDIT_BG_NORMAL":
