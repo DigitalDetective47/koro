@@ -36,12 +36,12 @@ class FileSlot(Slot, ABC):
         pass
 
     def __eq__(self, other: object, /) -> bool:
-        if isinstance(other, FileSlot) and (
-            isinstance(other, type(self)) or isinstance(self, type(other))
-        ):
-            return self.path == other.path
-        else:
-            return NotImplemented
+        return (
+            self.path == other.path
+            if isinstance(other, FileSlot)
+            and (isinstance(other, type(self)) or isinstance(self, type(other)))
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(self.path)

@@ -43,13 +43,15 @@ class TrophyRow:
         return self._bronze
 
     def __eq__(self, other: Any) -> bool:
-        if not isinstance(other, TrophyRow):
-            return NotImplemented
         return (
-            self.platinum == other.platinum
-            and self.gold == other.gold
-            and self.silver == other.silver
-            and self.bronze == other.bronze
+            (
+                self.platinum == other.platinum
+                and self.gold == other.gold
+                and self.silver == other.silver
+                and self.bronze == other.bronze
+            )
+            if isinstance(other, TrophyRow)
+            else NotImplemented
         )
 
     @property

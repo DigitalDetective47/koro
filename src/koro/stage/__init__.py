@@ -81,14 +81,16 @@ class Stage(set[BasePart]):
         self._edit_user = value
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Stage):
-            return (
+        return (
+            (
                 self.edit_user is other.edit_user
                 and self.theme is other.theme
                 and self.tilt_lock is other.tilt_lock
                 and super().__eq__(other)
             )
-        return NotImplemented
+            if isinstance(other, Stage)
+            else NotImplemented
+        )
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({set(self)!r}, edit_user={self.edit_user!r}, theme={self.theme!r}, tilt_lock={self.tilt_lock!r})"

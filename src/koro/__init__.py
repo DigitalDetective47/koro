@@ -160,12 +160,14 @@ class StageID:
         return self._difficulty
 
     def __eq__(self, other: Any) -> bool:
-        if not isinstance(other, StageID):
-            return NotImplemented
         return (
-            self.region is other.region
-            and self.number == other.number
-            and self.difficulty is other.difficulty
+            (
+                self.region is other.region
+                and self.number == other.number
+                and self.difficulty is other.difficulty
+            )
+            if isinstance(other, StageID)
+            else NotImplemented
         )
 
     def __hash__(self) -> int:

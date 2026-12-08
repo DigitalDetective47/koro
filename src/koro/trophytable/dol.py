@@ -140,10 +140,11 @@ class DolTrophyTable(TrophyTable):
         return ret
 
     def __eq__(self, other: object, /) -> bool:
-        if isinstance(other, DolTrophyTable):
-            return self.path == other.path
-        else:
-            return NotImplemented
+        return (
+            self.path == other.path
+            if isinstance(other, DolTrophyTable)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(self.path)

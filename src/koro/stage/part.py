@@ -177,8 +177,8 @@ class Part(BasePart):
             return 10
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Part):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -187,7 +187,9 @@ class Part(BasePart):
                 and self.z_rot == other.z_rot
                 and self.shape is other.shape
             )
-        return NotImplemented
+            if isinstance(other, Part)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -219,8 +221,8 @@ class Start(BasePart):
         return 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Start):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -228,7 +230,9 @@ class Start(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, Start)
+            else NotImplemented
+        )
 
 
 class Goal(BasePart):
@@ -239,8 +243,8 @@ class Goal(BasePart):
         return 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Goal):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -248,7 +252,9 @@ class Goal(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, Goal)
+            else NotImplemented
+        )
 
 
 class ProgressMarker(BasePart):
@@ -277,8 +283,8 @@ class ProgressMarker(BasePart):
         return 15 if self.progress & 1 else 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, ProgressMarker):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -287,7 +293,9 @@ class ProgressMarker(BasePart):
                 and self.z_rot == other.z_rot
                 and self.progress == other.progress
             )
-        return NotImplemented
+            if isinstance(other, ProgressMarker)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -439,8 +447,8 @@ class MovingTile(BasePart):
         return self._dest_z
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, MovingTile):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -453,7 +461,9 @@ class MovingTile(BasePart):
                 and self.dest_y == other.dest_y
                 and self.dest_z == other.dest_z
             )
-        return NotImplemented
+            if isinstance(other, MovingTile)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -588,8 +598,8 @@ class MovingCurve(FixedSpeedDevice):
         return 25
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, MovingCurve):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -599,7 +609,9 @@ class MovingCurve(FixedSpeedDevice):
                 and self.shape is other.shape
                 and self.speed is other.speed
             )
-        return NotImplemented
+            if isinstance(other, MovingCurve)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -636,8 +648,8 @@ class SlidingTile(BasePart):
         return 100
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, SlidingTile):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -645,7 +657,9 @@ class SlidingTile(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, SlidingTile)
+            else NotImplemented
+        )
 
 
 class ConveyorBelt(BasePart):
@@ -672,8 +686,8 @@ class ConveyorBelt(BasePart):
         return 60
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, ConveyorBelt):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -682,7 +696,9 @@ class ConveyorBelt(BasePart):
                 and self.z_rot == other.z_rot
                 and self.reversing is other.reversing
             )
-        return NotImplemented
+            if isinstance(other, ConveyorBelt)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -744,8 +760,8 @@ class MagnetSegment(BasePart):
         return 15
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, MagnetSegment):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -754,7 +770,9 @@ class MagnetSegment(BasePart):
                 and self.z_rot == other.z_rot
                 and self.shape is other.shape
             )
-        return NotImplemented
+            if isinstance(other, MagnetSegment)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -813,9 +831,11 @@ class Magnet(BasePart, Sequence[MagnetSegment]):
         return 1 if value in self else 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Magnet):
-            return self._segments == other._segments
-        return NotImplemented
+        return (
+            self._segments == other._segments
+            if isinstance(other, Magnet)
+            else NotImplemented
+        )
 
     @overload
     def __getitem__(self, index: SupportsIndex, /) -> MagnetSegment:
@@ -915,8 +935,8 @@ class DashTunnel(BasePart):
                 return 100
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, DashTunnel):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -925,7 +945,9 @@ class DashTunnel(BasePart):
                 and self.z_rot == other.z_rot
                 and self.shape is other.shape
             )
-        return NotImplemented
+            if isinstance(other, DashTunnel)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -980,8 +1002,8 @@ class SeesawBlock(BasePart):
         return 100
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, SeesawBlock):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -991,7 +1013,9 @@ class SeesawBlock(BasePart):
                 and self.auto is other.auto
                 and self.shape is other.shape
             )
-        return NotImplemented
+            if isinstance(other, SeesawBlock)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -1028,8 +1052,8 @@ class Cannon(BasePart):
         return 30
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Cannon):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1037,7 +1061,9 @@ class Cannon(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, Cannon)
+            else NotImplemented
+        )
 
 
 class Drawbridge(BasePart):
@@ -1048,8 +1074,8 @@ class Drawbridge(BasePart):
         return 50
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Drawbridge):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1057,7 +1083,9 @@ class Drawbridge(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, Drawbridge)
+            else NotImplemented
+        )
 
 
 class Turntable(FixedSpeedDevice):
@@ -1068,8 +1096,8 @@ class Turntable(FixedSpeedDevice):
         return 50
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Turntable):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1078,7 +1106,9 @@ class Turntable(FixedSpeedDevice):
                 and self.z_rot == other.z_rot
                 and self.speed is other.speed
             )
-        return NotImplemented
+            if isinstance(other, Turntable)
+            else NotImplemented
+        )
 
 
 class Bumper(BasePart):
@@ -1105,8 +1135,8 @@ class Bumper(BasePart):
         return 20
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Bumper):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1115,7 +1145,9 @@ class Bumper(BasePart):
                 and self.z_rot == other.z_rot
                 and self.powerful is other.powerful
             )
-        return NotImplemented
+            if isinstance(other, Bumper)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -1151,8 +1183,8 @@ class Thorn(BasePart):
         return 35
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Thorn):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1160,7 +1192,9 @@ class Thorn(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, Thorn)
+            else NotImplemented
+        )
 
 
 class Gear(FixedSpeedDevice):
@@ -1171,8 +1205,8 @@ class Gear(FixedSpeedDevice):
         return 50
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Gear):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1181,7 +1215,9 @@ class Gear(FixedSpeedDevice):
                 and self.z_rot == other.z_rot
                 and self.speed is other.speed
             )
-        return NotImplemented
+            if isinstance(other, Gear)
+            else NotImplemented
+        )
 
 
 class Fan(BasePart):
@@ -1212,8 +1248,8 @@ class Fan(BasePart):
         return 50
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Fan):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1222,7 +1258,9 @@ class Fan(BasePart):
                 and self.z_rot == other.z_rot
                 and self.wind_pattern is other.wind_pattern
             )
-        return NotImplemented
+            if isinstance(other, Fan)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -1260,8 +1298,8 @@ class Spring(BasePart):
         return 25
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Fan):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1269,7 +1307,9 @@ class Spring(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, Fan)
+            else NotImplemented
+        )
 
 
 @unique
@@ -1330,8 +1370,8 @@ class Punch(TimedDevice):
         return 30
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Punch):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1340,7 +1380,9 @@ class Punch(TimedDevice):
                 and self.z_rot == other.z_rot
                 and self.timing is other.timing
             )
-        return NotImplemented
+            if isinstance(other, Punch)
+            else NotImplemented
+        )
 
 
 class Press(TimedDevice):
@@ -1351,8 +1393,8 @@ class Press(TimedDevice):
         return 50
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Press):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1361,7 +1403,9 @@ class Press(TimedDevice):
                 and self.z_rot == other.z_rot
                 and self.timing is other.timing
             )
-        return NotImplemented
+            if isinstance(other, Press)
+            else NotImplemented
+        )
 
 
 class Scissors(TimedDevice):
@@ -1372,8 +1416,8 @@ class Scissors(TimedDevice):
         return 70
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Scissors):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1382,7 +1426,9 @@ class Scissors(TimedDevice):
                 and self.z_rot == other.z_rot
                 and self.timing is other.timing
             )
-        return NotImplemented
+            if isinstance(other, Scissors)
+            else NotImplemented
+        )
 
 
 class MagnifyingGlass(BasePart):
@@ -1393,8 +1439,8 @@ class MagnifyingGlass(BasePart):
         return 200
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, MagnifyingGlass):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1402,7 +1448,9 @@ class MagnifyingGlass(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, MagnifyingGlass)
+            else NotImplemented
+        )
 
 
 class UpsideDownStageDevice(BasePart):
@@ -1413,8 +1461,8 @@ class UpsideDownStageDevice(BasePart):
         return 50
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, UpsideDownStageDevice):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1422,7 +1470,9 @@ class UpsideDownStageDevice(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, UpsideDownStageDevice)
+            else NotImplemented
+        )
 
 
 class UpsideDownBall(BasePart):
@@ -1433,8 +1483,8 @@ class UpsideDownBall(BasePart):
         return 25
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, UpsideDownBall):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1442,7 +1492,9 @@ class UpsideDownBall(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, UpsideDownBall)
+            else NotImplemented
+        )
 
 
 class SizeTunnel(BasePart):
@@ -1469,8 +1521,8 @@ class SizeTunnel(BasePart):
         return 50
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, SizeTunnel):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1479,7 +1531,9 @@ class SizeTunnel(BasePart):
                 and self.z_rot == other.z_rot
                 and self.size is other.size
             )
-        return NotImplemented
+            if isinstance(other, SizeTunnel)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -1537,8 +1591,8 @@ class TrainTrack(BasePart):
         return 0 if self.shape is DeviceModel.EndTracks else 20
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, TrainTrack):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1547,7 +1601,9 @@ class TrainTrack(BasePart):
                 and self.z_rot == other.z_rot
                 and self.shape is other.shape
             )
-        return NotImplemented
+            if isinstance(other, TrainTrack)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -1619,8 +1675,8 @@ class ToyTrain(BasePart, Sequence[TrainTrack]):
         return 1 if value in self else 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, ToyTrain):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1629,7 +1685,9 @@ class ToyTrain(BasePart, Sequence[TrainTrack]):
                 and self.z_rot == other.z_rot
                 and self._tracks == other._tracks
             )
-        return NotImplemented
+            if isinstance(other, ToyTrain)
+            else NotImplemented
+        )
 
     @overload
     def __getitem__(self, index: SupportsIndex, /) -> TrainTrack:
@@ -1752,8 +1810,8 @@ class Warp(BasePart):
         return self._dest_z
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Warp):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1773,7 +1831,9 @@ class Warp(BasePart):
                 and self.return_dest_y == other.return_dest_y
                 and self.return_dest_z == other.return_dest_z
             )
-        return NotImplemented
+            if isinstance(other, Warp)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -1862,8 +1922,8 @@ class BlinkingTile(TimedDevice):
         return 20
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, BlinkingTile):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1872,7 +1932,9 @@ class BlinkingTile(TimedDevice):
                 and self.z_rot == other.z_rot
                 and self.timing is other.timing
             )
-        return NotImplemented
+            if isinstance(other, BlinkingTile)
+            else NotImplemented
+        )
 
 
 class MelodyTile(BasePart):
@@ -1951,8 +2013,8 @@ class MelodyTile(BasePart):
         return 20
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, MelodyTile):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -1961,7 +2023,9 @@ class MelodyTile(BasePart):
                 and self.z_rot == other.z_rot
                 and self.note is other.note
             )
-        return NotImplemented
+            if isinstance(other, MelodyTile)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -2038,8 +2102,8 @@ class TextBox(BasePart):
         return 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, TextBox):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -2049,7 +2113,9 @@ class TextBox(BasePart):
                 and self.shape is other.shape
                 and self.text_id == other.text_id
             )
-        return NotImplemented
+            if isinstance(other, TextBox)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash(
@@ -2083,8 +2149,8 @@ class KororinCapsule(BasePart):
         return 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, KororinCapsule):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -2092,7 +2158,9 @@ class KororinCapsule(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, KororinCapsule)
+            else NotImplemented
+        )
 
 
 class GreenCrystal(BasePart):
@@ -2103,8 +2171,8 @@ class GreenCrystal(BasePart):
         return 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, GreenCrystal):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -2112,7 +2180,9 @@ class GreenCrystal(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, GreenCrystal)
+            else NotImplemented
+        )
 
 
 class Ant(BasePart):
@@ -2123,8 +2193,8 @@ class Ant(BasePart):
         return 0
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, Ant):
-            return (
+        return (
+            (
                 self.x_pos == other.x_pos
                 and self.y_pos == other.y_pos
                 and self.z_pos == other.z_pos
@@ -2132,4 +2202,6 @@ class Ant(BasePart):
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
             )
-        return NotImplemented
+            if isinstance(other, Ant)
+            else NotImplemented
+        )

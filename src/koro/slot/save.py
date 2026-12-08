@@ -61,10 +61,11 @@ class SaveSlot(Slot):
             return False
 
     def __eq__(self, other: Any, /) -> bool:
-        if isinstance(other, SaveSlot):
-            return self._path == other._path and self._offset == other._offset
-        else:
-            return NotImplemented
+        return (
+            self._path == other._path and self._offset == other._offset
+            if isinstance(other, SaveSlot)
+            else NotImplemented
+        )
 
     def __hash__(self) -> int:
         return hash((self._offset, self._path))
