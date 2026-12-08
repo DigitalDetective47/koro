@@ -83,9 +83,9 @@ class Stage(set[BasePart]):
     def __eq__(self, other: Any, /) -> bool:
         if isinstance(other, Stage):
             return (
-                self.edit_user == other.edit_user
-                and self.theme == other.theme
-                and self.tilt_lock == other.tilt_lock
+                self.edit_user is other.edit_user
+                and self.theme is other.theme
+                and self.tilt_lock is other.tilt_lock
                 and super().__eq__(other)
             )
         return NotImplemented

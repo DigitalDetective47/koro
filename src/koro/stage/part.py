@@ -185,7 +185,7 @@ class Part(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.shape == other.shape
+                and self.shape is other.shape
             )
         return NotImplemented
 
@@ -447,8 +447,8 @@ class MovingTile(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.shape == other.shape
-                and self.walls == other.walls
+                and self.shape is other.shape
+                and self.walls is other.walls
                 and self.dest_x == other.dest_x
                 and self.dest_y == other.dest_y
                 and self.dest_z == other.dest_z
@@ -554,7 +554,7 @@ class FixedSpeedDevice(BasePart, ABC):
     def __repr__(self) -> str:
         return (
             f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, speed={self.speed!r})"
-            if self.speed != Speed.NORMAL
+            if self.speed is not Speed.NORMAL
             else f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r})"
         )
 
@@ -596,8 +596,8 @@ class MovingCurve(FixedSpeedDevice):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.shape == other.shape
-                and self.speed == other.speed
+                and self.shape is other.shape
+                and self.speed is other.speed
             )
         return NotImplemented
 
@@ -619,7 +619,7 @@ class MovingCurve(FixedSpeedDevice):
     def __repr__(self) -> str:
         return (
             f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, shape={self.shape!r}, speed={self.speed!r})"
-            if self.speed != Speed.NORMAL
+            if self.speed is not Speed.NORMAL
             else f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, shape={self.shape!r})"
         )
 
@@ -680,7 +680,7 @@ class ConveyorBelt(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.reversing == other.reversing
+                and self.reversing is other.reversing
             )
         return NotImplemented
 
@@ -752,7 +752,7 @@ class MagnetSegment(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.shape == other.shape
+                and self.shape is other.shape
             )
         return NotImplemented
 
@@ -795,11 +795,11 @@ class Magnet(BasePart, Sequence[MagnetSegment]):
         elif len(frozenset(self)) < len(self):
             raise ValueError("Magnets may not contain duplicate elements")
         elif (
-            self[0].shape != DeviceModel.EndMagnet
-            or self[-1].shape != DeviceModel.EndMagnet
+            self[0].shape is not DeviceModel.EndMagnet
+            or self[-1].shape is not DeviceModel.EndMagnet
         ):
             raise ValueError("Magnets must have Magnet Ends at their endpoints")
-        elif any(segment.shape == DeviceModel.EndMagnet for segment in self[1:-1]):
+        elif any(segment.shape is DeviceModel.EndMagnet for segment in self[1:-1]):
             raise ValueError("Magnets may not have Magnet Ends in their middle")
 
     def __contains__(self, value: Any, /) -> bool:
@@ -923,7 +923,7 @@ class DashTunnel(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.shape == other.shape
+                and self.shape is other.shape
             )
         return NotImplemented
 
@@ -988,8 +988,8 @@ class SeesawBlock(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.auto == other.auto
-                and self.shape == other.shape
+                and self.auto is other.auto
+                and self.shape is other.shape
             )
         return NotImplemented
 
@@ -1076,7 +1076,7 @@ class Turntable(FixedSpeedDevice):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.speed == other.speed
+                and self.speed is other.speed
             )
         return NotImplemented
 
@@ -1113,7 +1113,7 @@ class Bumper(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.powerful == other.powerful
+                and self.powerful is other.powerful
             )
         return NotImplemented
 
@@ -1179,7 +1179,7 @@ class Gear(FixedSpeedDevice):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.speed == other.speed
+                and self.speed is other.speed
             )
         return NotImplemented
 
@@ -1220,7 +1220,7 @@ class Fan(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.wind_pattern == other.wind_pattern
+                and self.wind_pattern is other.wind_pattern
             )
         return NotImplemented
 
@@ -1241,7 +1241,7 @@ class Fan(BasePart):
     def __repr__(self) -> str:
         return (
             f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, wind_pattern={self.wind_pattern!r})"
-            if self.wind_pattern != DeviceModel.Fan
+            if self.wind_pattern is not DeviceModel.Fan
             else f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r})"
         )
 
@@ -1338,7 +1338,7 @@ class Punch(TimedDevice):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.timing == other.timing
+                and self.timing is other.timing
             )
         return NotImplemented
 
@@ -1359,7 +1359,7 @@ class Press(TimedDevice):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.timing == other.timing
+                and self.timing is other.timing
             )
         return NotImplemented
 
@@ -1380,7 +1380,7 @@ class Scissors(TimedDevice):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.timing == other.timing
+                and self.timing is other.timing
             )
         return NotImplemented
 
@@ -1477,7 +1477,7 @@ class SizeTunnel(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.size == other.size
+                and self.size is other.size
             )
         return NotImplemented
 
@@ -1545,7 +1545,7 @@ class TrainTrack(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.shape == other.shape
+                and self.shape is other.shape
             )
         return NotImplemented
 
@@ -1601,11 +1601,11 @@ class ToyTrain(BasePart, Sequence[TrainTrack]):
         elif len(frozenset(self)) < len(self):
             raise ValueError("Toy Trains may not contain duplicate tracks")
         elif (
-            self[0].shape != DeviceModel.EndTracks
-            or self[-1].shape != DeviceModel.EndTracks
+            self[0].shape is not DeviceModel.EndTracks
+            or self[-1].shape is not DeviceModel.EndTracks
         ):
             raise ValueError("Toy Trains must have Track Ends at their endpoints")
-        elif any(segment.shape == DeviceModel.EndTracks for segment in self[1:-1]):
+        elif any(segment.shape is DeviceModel.EndTracks for segment in self[1:-1]):
             raise ValueError("Toy Trains may not have Track Ends in their middle")
 
     @property
@@ -1870,7 +1870,7 @@ class BlinkingTile(TimedDevice):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.timing == other.timing
+                and self.timing is other.timing
             )
         return NotImplemented
 
@@ -1959,7 +1959,7 @@ class MelodyTile(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.note == other.note
+                and self.note is other.note
             )
         return NotImplemented
 
@@ -2046,7 +2046,7 @@ class TextBox(BasePart):
                 and self.x_rot == other.x_rot
                 and self.y_rot == other.y_rot
                 and self.z_rot == other.z_rot
-                and self.shape == other.shape
+                and self.shape is other.shape
                 and self.text_id == other.text_id
             )
         return NotImplemented
