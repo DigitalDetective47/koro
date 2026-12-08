@@ -238,5 +238,5 @@ from .stage import *
 from .stage.model import *
 from .stage.part import *
 from .trophytable import *
-from .trophytable.file import *
 from .trophytable.dol import *
+from .trophytable.file import *
