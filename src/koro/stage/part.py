@@ -327,205 +327,6 @@ class Speed(Enum):
     FAST = 23
 
 
-class MovingTile(BasePart):
-    """A part that moves in a straight line."""
-
-    @unique
-    class Walls(Flag):
-        BACK = 8
-        FRONT = 2
-        LEFT = 4
-        RIGHT = 1
-
-    __slots__ = (
-        "_dest_x",
-        "_dest_y",
-        "_dest_z",
-        "_shape",
-        "_speed",
-        "_switch",
-        "_walls",
-    )
-
-    _dest_x: float
-    _dest_y: float
-    _dest_z: float
-    _shape: Literal[
-        PartModel.Tile10x10,
-        PartModel.Tile20x20,
-        PartModel.TileA30x30,
-        PartModel.TileA30x90,
-        PartModel.Tile90x90,
-        PartModel.HoleB90x90,
-        PartModel.FunnelPipe,
-        PartModel.StraightPipe,
-    ]
-    _speed: float
-    _switch: bool
-    _walls: Walls
-
-    def __init__(
-        self,
-        x_pos: float,
-        y_pos: float,
-        z_pos: float,
-        x_rot: float,
-        y_rot: float,
-        z_rot: float,
-        *,
-        dest_x: float,
-        dest_y: float,
-        dest_z: float,
-        shape: Literal[
-            PartModel.Tile10x10,
-            PartModel.Tile20x20,
-            PartModel.TileA30x30,
-            PartModel.TileA30x90,
-            PartModel.Tile90x90,
-            PartModel.HoleB90x90,
-            PartModel.FunnelPipe,
-            PartModel.StraightPipe,
-        ],
-        speed: Speed | float = Speed.NORMAL,
-        switch: bool = False,
-        walls: Walls = Walls(0),
-    ) -> None:
-        match shape:
-            case PartModel.Tile20x20 | PartModel.TileA30x30:
-                pass
-            case PartModel.FunnelPipe | PartModel.StraightPipe:
-                if switch:
-                    raise ValueError("Moving pipes cannot be switches")
-            case _:
-                if walls:
-                    raise ValueError("Invalid shape for wall attachment")
-        super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot)
-        self._dest_x = dest_x
-        self._dest_y = dest_y
-        self._dest_z = dest_z
-        self._shape = shape
-        match speed:
-            case Speed.SLOW:
-                self._speed = 0.5
-            case Speed.NORMAL:
-                self._speed = 1.0
-            case Speed.FAST:
-                self._speed = 1.5
-            case _:
-                self._speed = speed
-        self._switch = switch
-        self._walls = walls
-
-    @property
-    def cost(self) -> Literal[20, 70, 35, 40, 50, 65]:
-        match self.shape:
-            case PartModel.Tile10x10:
-                return 20
-            case PartModel.Tile20x20 | PartModel.TileA30x30:
-                return 70
-            case PartModel.TileA30x90:
-                return 35
-            case PartModel.Tile90x90 | PartModel.HoleB90x90:
-                return 40
-            case PartModel.FunnelPipe:
-                return 50
-            case PartModel.StraightPipe:
-                return 65
-
-    @property
-    def dest_x(self) -> float:
-        """Positive is right, negative is left"""
-        return self._dest_x
-
-    @property
-    def dest_y(self) -> float:
-        return self._dest_y
-
-    @property
-    def dest_z(self) -> float:
-        """Positive is front, negative is back"""
-        return self._dest_z
-
-    def __eq__(self, other: Any, /) -> bool:
-        return (
-            (
-                self.x_pos == other.x_pos
-                and self.y_pos == other.y_pos
-                and self.z_pos == other.z_pos
-                and self.x_rot == other.x_rot
-                and self.y_rot == other.y_rot
-                and self.z_rot == other.z_rot
-                and self.shape is other.shape
-                and self.walls is other.walls
-                and self.dest_x == other.dest_x
-                and self.dest_y == other.dest_y
-                and self.dest_z == other.dest_z
-            )
-            if isinstance(other, MovingTile)
-            else NotImplemented
-        )
-
-    def __hash__(self) -> int:
-        return hash(
-            (
-                type(self),
-                self.x_pos,
-                self.y_pos,
-                self.z_pos,
-                self.x_rot,
-                self.y_rot,
-                self.z_rot,
-                self.shape,
-                self.walls,
-                self.dest_x,
-                self.dest_y,
-                self.dest_z,
-            )
-        )
-
-    def __repr__(self) -> str:
-        with StringIO(
-            f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, dest_x={self.dest_x!r}, dest_y={self.dest_y!r}, dest_z={self.dest_z!r}, shape={self.shape!r}"
-        ) as ret:
-            if self.speed != 1.0:
-                ret.write(f", speed={self.speed!r}")
-            if self.switch:
-                ret.write(f", switch={self.switch!r}")
-            if self.walls:
-                ret.write(f", walls={self.walls!r}")
-            ret.write(")")
-            return ret.getvalue()
-
-    @property
-    def shape(
-        self,
-    ) -> Literal[
-        PartModel.Tile10x10,
-        PartModel.Tile20x20,
-        PartModel.TileA30x30,
-        PartModel.TileA30x90,
-        PartModel.Tile90x90,
-        PartModel.HoleB90x90,
-        PartModel.FunnelPipe,
-        PartModel.StraightPipe,
-    ]:
-        """The appearance of this moving tile."""
-        return self._shape
-
-    @property
-    def speed(self) -> float:
-        return self._speed
-
-    @property
-    def switch(self) -> bool:
-        """Whether this moving tile must be touched in order to move."""
-        return self._switch
-
-    @property
-    def walls(self) -> Walls:
-        return self._walls
-
-
 class FixedSpeedDevice(BasePart, ABC):
     """Device template for devices with speeds that can be set to Slow, Normal, or Fast"""
 
@@ -571,6 +372,192 @@ class FixedSpeedDevice(BasePart, ABC):
     @property
     def speed(self) -> Speed:
         return self._speed
+
+
+class MovingTile(FixedSpeedDevice):
+    """A part that moves in a straight line."""
+
+    @unique
+    class Walls(Flag):
+        BACK = 8
+        FRONT = 2
+        LEFT = 4
+        RIGHT = 1
+
+    __slots__ = (
+        "_dest_x",
+        "_dest_y",
+        "_dest_z",
+        "_shape",
+        "_switch",
+        "_walls",
+    )
+
+    _dest_x: float
+    _dest_y: float
+    _dest_z: float
+    _shape: Literal[
+        PartModel.Tile10x10,
+        PartModel.Tile20x20,
+        PartModel.TileA30x30,
+        PartModel.TileA30x90,
+        PartModel.Tile90x90,
+        PartModel.HoleB90x90,
+        PartModel.FunnelPipe,
+        PartModel.StraightPipe,
+    ]
+    _switch: bool
+    _walls: Walls
+
+    def __init__(
+        self,
+        x_pos: float,
+        y_pos: float,
+        z_pos: float,
+        x_rot: float,
+        y_rot: float,
+        z_rot: float,
+        *,
+        dest_x: float,
+        dest_y: float,
+        dest_z: float,
+        shape: Literal[
+            PartModel.Tile10x10,
+            PartModel.Tile20x20,
+            PartModel.TileA30x30,
+            PartModel.TileA30x90,
+            PartModel.Tile90x90,
+            PartModel.HoleB90x90,
+            PartModel.FunnelPipe,
+            PartModel.StraightPipe,
+        ],
+        speed: Speed = Speed.NORMAL,
+        switch: bool = False,
+        walls: Walls = Walls(0),
+    ) -> None:
+        match shape:
+            case PartModel.Tile20x20 | PartModel.TileA30x30:
+                pass
+            case PartModel.FunnelPipe | PartModel.StraightPipe:
+                if switch:
+                    raise ValueError("Moving pipes cannot be switches")
+            case _:
+                if walls:
+                    raise ValueError("Invalid shape for wall attachment")
+        super().__init__(x_pos, y_pos, z_pos, x_rot, y_rot, z_rot, speed=speed)
+        self._dest_x = dest_x
+        self._dest_y = dest_y
+        self._dest_z = dest_z
+        self._shape = shape
+        self._switch = switch
+        self._walls = walls
+
+    @property
+    def cost(self) -> Literal[20, 70, 35, 40, 50, 65]:
+        match self.shape:
+            case PartModel.Tile10x10:
+                return 20
+            case PartModel.Tile20x20 | PartModel.TileA30x30:
+                return 70
+            case PartModel.TileA30x90:
+                return 35
+            case PartModel.Tile90x90 | PartModel.HoleB90x90:
+                return 40
+            case PartModel.FunnelPipe:
+                return 50
+            case PartModel.StraightPipe:
+                return 65
+
+    @property
+    def dest_x(self) -> float:
+        """Positive is right, negative is left"""
+        return self._dest_x
+
+    @property
+    def dest_y(self) -> float:
+        return self._dest_y
+
+    @property
+    def dest_z(self) -> float:
+        """Positive is front, negative is back"""
+        return self._dest_z
+
+    def __eq__(self, other: Any, /) -> bool:
+        return (
+            (
+                self.x_pos == other.x_pos
+                and self.y_pos == other.y_pos
+                and self.z_pos == other.z_pos
+                and self.x_rot == other.x_rot
+                and self.y_rot == other.y_rot
+                and self.z_rot == other.z_rot
+                and self.shape is other.shape
+                and self.speed is other.speed
+                and self.walls is other.walls
+                and self.dest_x == other.dest_x
+                and self.dest_y == other.dest_y
+                and self.dest_z == other.dest_z
+            )
+            if isinstance(other, MovingTile)
+            else NotImplemented
+        )
+
+    def __hash__(self) -> int:
+        return hash(
+            (
+                type(self),
+                self.x_pos,
+                self.y_pos,
+                self.z_pos,
+                self.x_rot,
+                self.y_rot,
+                self.z_rot,
+                self.shape,
+                self.speed,
+                self.walls,
+                self.dest_x,
+                self.dest_y,
+                self.dest_z,
+            )
+        )
+
+    def __repr__(self) -> str:
+        with StringIO(
+            f"{type(self).__name__}({self.x_pos!r}, {self.y_pos!r}, {self.z_pos!r}, {self.x_rot!r}, {self.y_rot!r}, {self.z_rot!r}, dest_x={self.dest_x!r}, dest_y={self.dest_y!r}, dest_z={self.dest_z!r}, shape={self.shape!r}"
+        ) as ret:
+            if self.speed is not Speed.NORMAL:
+                ret.write(f", speed={self.speed!r}")
+            if self.switch:
+                ret.write(f", switch={self.switch!r}")
+            if self.walls:
+                ret.write(f", walls={self.walls!r}")
+            ret.write(")")
+            return ret.getvalue()
+
+    @property
+    def shape(
+        self,
+    ) -> Literal[
+        PartModel.Tile10x10,
+        PartModel.Tile20x20,
+        PartModel.TileA30x30,
+        PartModel.TileA30x90,
+        PartModel.Tile90x90,
+        PartModel.HoleB90x90,
+        PartModel.FunnelPipe,
+        PartModel.StraightPipe,
+    ]:
+        """The appearance of this moving tile."""
+        return self._shape
+
+    @property
+    def switch(self) -> bool:
+        """Whether this moving tile must be touched in order to move."""
+        return self._switch
+
+    @property
+    def walls(self) -> Walls:
+        return self._walls
 
 
 class MovingCurve(FixedSpeedDevice):
