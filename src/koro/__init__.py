@@ -14,12 +14,10 @@ __all__: Final[Sequence[str]] = (
     "DashTunnel",
     "DecorationModel",
     "DeviceModel",
-    "DolTrophyTable",
     "Drawbridge",
     "EditUser",
     "Fan",
     "FileSlot",
-    "FileTrophyTable",
     "FixedSpeedDevice",
     "Gear",
     "Goal",
@@ -53,12 +51,12 @@ __all__: Final[Sequence[str]] = (
     "ToyTrain",
     "TrainTrack",
     "TrophyRow",
-    "TrophyTable",
     "Turntable",
     "UpsideDownBall",
     "UpsideDownStageDevice",
     "Warp",
     "XmlSlot",
+    "dol",
 )
 
 
@@ -247,5 +245,4 @@ from .stage import *
 from .stage.model import *
 from .stage.part import *
 from .trophytable import *
-from .trophytable.dol import *
-from .trophytable.file import *
+from .trophytable import dol

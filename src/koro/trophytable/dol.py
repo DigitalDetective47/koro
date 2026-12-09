@@ -1,28 +1,68 @@
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Buffer, Mapping, MutableMapping, Sequence
 from datetime import timedelta
-from itertools import chain, product
-from pathlib import Path
-from struct import iter_unpack, pack_into
-from typing import TYPE_CHECKING, Any, Final
+from io import BufferedRandom
+from itertools import chain, count, product
+from os import SEEK_END
+from struct import iter_unpack, pack_into, unpack_from
+from typing import TYPE_CHECKING, Any, Final, Literal, Optional, overload
 
 from .. import StageID
-from . import TrophyRow, TrophyTable
+from . import TrophyRow
 
 if TYPE_CHECKING:
-    from _typeshed import StrPath
+    from _typeshed import ReadableBuffer, WriteableBuffer
 else:
-    StrPath = Any
+    ReadableBuffer = Any
+    WriteableBuffer = Any
 
+__all__: Final[Sequence[str]] = (
+    "dump",
+    "dumps",
+    "load",
+    "loads",
+    "main_segment",
+    "ntsc_addresses",
+    "pal_addresses",
+    "survival_segment",
+)
 
-__all__: Final[Sequence[str]] = ("DolTrophyTable",)
-
-
-class DolTrophyTable(TrophyTable):
-    main_segment: Final[Sequence[StageID]] = tuple(
-        chain(
-            (
-                StageID(region, number, StageID.Difficulty.NORMAL)
-                for region, number in chain(
+main_segment: Final[Sequence[StageID]] = tuple(
+    chain(
+        (
+            StageID(region, number, StageID.Difficulty.NORMAL)
+            for region, number in chain(
+                product(
+                    (
+                        StageID.Region.THE_EMPTY_LOT,
+                        StageID.Region.NEIGHBORS_HOUSE,
+                        StageID.Region.SIZZLIN_DESERT,
+                        StageID.Region.CHILL_MOUNTAIN,
+                        StageID.Region.OCEAN_TREASURE,
+                        StageID.Region.SPACE_STATION,
+                    ),
+                    range(1, 12),
+                ),
+                ((StageID.Region.STUMP_TEMPLE, number) for number in range(1, 11)),
+            )
+        ),
+        (
+            StageID(region, number)
+            for region, number in product(
+                (
+                    StageID.Region.CANDY_ISLAND,
+                    StageID.Region.HAUNTED_HOUSE,
+                    StageID.Region.HAUNTED_HOUSE_DARKNESS,
+                    StageID.Region.CITY,
+                    StageID.Region.NIGHT_CITY,
+                ),
+                range(1, 11),
+            )
+        ),
+        (
+            StageID(region, number, difficulty)
+            for difficulty, (region, number) in product(
+                (StageID.Difficulty.EASY, StageID.Difficulty.HARD),
+                chain(
                     product(
                         (
                             StageID.Region.THE_EMPTY_LOT,
@@ -35,190 +75,173 @@ class DolTrophyTable(TrophyTable):
                         range(1, 12),
                     ),
                     ((StageID.Region.STUMP_TEMPLE, number) for number in range(1, 11)),
-                )
-            ),
-            (
-                StageID(region, number)
-                for region, number in product(
-                    (
-                        StageID.Region.CANDY_ISLAND,
-                        StageID.Region.HAUNTED_HOUSE,
-                        StageID.Region.HAUNTED_HOUSE_DARKNESS,
-                        StageID.Region.CITY,
-                        StageID.Region.NIGHT_CITY,
-                    ),
-                    range(1, 11),
-                )
-            ),
-            (
-                StageID(region, number, difficulty)
-                for difficulty, (region, number) in product(
-                    (StageID.Difficulty.EASY, StageID.Difficulty.HARD),
-                    chain(
-                        product(
-                            (
-                                StageID.Region.THE_EMPTY_LOT,
-                                StageID.Region.NEIGHBORS_HOUSE,
-                                StageID.Region.SIZZLIN_DESERT,
-                                StageID.Region.CHILL_MOUNTAIN,
-                                StageID.Region.OCEAN_TREASURE,
-                                StageID.Region.SPACE_STATION,
-                            ),
-                            range(1, 12),
-                        ),
-                        (
-                            (StageID.Region.STUMP_TEMPLE, number)
-                            for number in range(1, 11)
-                        ),
-                    ),
-                )
-            ),
-            (StageID(StageID.Region.CANDY_ISLAND_2, number) for number in range(1, 11)),
-        )
-    )
-    survival_segment: Final[Sequence[StageID]] = tuple(
-        StageID(StageID.Region.SURVIVAL, number, difficulty)
-        for difficulty, number in product(
-            (
-                StageID.Difficulty.NORMAL,
-                StageID.Difficulty.EASY,
-                StageID.Difficulty.HARD,
-            ),
-            range(1, 9),
-        )
-    )
-    pal_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
-        {
-            0x3EB9C8: main_segment,
-            0x3EF968: survival_segment,
-            0x3F1AA8: tuple(
-                StageID(StageID.Region.WII_BALANCE_BOARD, number)
-                for number in range(1, 101)
-            ),
-        }
-    )
-    ntsc_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
-        {
-            0x3EB728: main_segment,
-            0x3EF6C8: survival_segment,
-            0x3F1808: tuple(
-                StageID(StageID.Region.WII_BALANCE_BOARD, number)
-                for number in range(1, 31)
-            ),
-        }
-    )
-
-    __match_args__ = ("path",)
-    __slots__ = ("_path",)
-
-    _path: Path
-
-    def __init__(self, path: StrPath, /) -> None:
-        self._path = Path(path).resolve(True)
-        if not self.path.is_file():
-            raise IsADirectoryError()
-
-    @classmethod
-    def deserialize(cls, data: bytes, /) -> Mapping[StageID, TrophyRow]:
-        addresses: Mapping[int, Sequence[StageID]]
-        match len(data):
-            case 4664896:
-                addresses = cls.pal_addresses
-            case 4643840:
-                addresses = cls.ntsc_addresses
-            case _:
-                ValueError("Could not recognize DOL region.")
-        ret: MutableMapping[StageID, TrophyRow] = {}
-        for address, rows in addresses.items():
-            ret.update(
-                {
-                    stage_id: TrophyRow(
-                        *(timedelta(milliseconds=time) for time in reversed(data))
-                    )
-                    for stage_id, data in zip(
-                        rows,
-                        iter_unpack(">IIII", data[address : address + len(rows) * 16]),
-                        strict=True,
-                    )
-                }
+                ),
             )
-        return ret
+        ),
+        (StageID(StageID.Region.CANDY_ISLAND_2, number) for number in range(1, 11)),
+    )
+)
+survival_segment: Final[Sequence[StageID]] = tuple(
+    StageID(StageID.Region.SURVIVAL, number, difficulty)
+    for difficulty, number in product(
+        (
+            StageID.Difficulty.NORMAL,
+            StageID.Difficulty.EASY,
+            StageID.Difficulty.HARD,
+        ),
+        range(1, 9),
+    )
+)
+pal_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+    {
+        0x3EB9C8: main_segment,
+        0x3EF968: survival_segment,
+        0x3F1AA8: tuple(
+            StageID(StageID.Region.WII_BALANCE_BOARD, number)
+            for number in range(1, 101)
+        ),
+    }
+)
+ntsc_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+    {
+        0x3EB728: main_segment,
+        0x3EF6C8: survival_segment,
+        0x3F1808: tuple(
+            StageID(StageID.Region.WII_BALANCE_BOARD, number) for number in range(1, 31)
+        ),
+    }
+)
 
-    def __eq__(self, other: object, /) -> bool:
-        return (
-            self.path == other.path
-            if isinstance(other, DolTrophyTable)
-            else NotImplemented
-        )
 
-    def __hash__(self) -> int:
-        return hash(self.path)
+def dump(obj: Mapping[StageID, TrophyRow], file: BufferedRandom) -> None:
+    addresses: Mapping[int, Sequence[StageID]]
+    match file.seek(0, SEEK_END):
+        case 4664896:
+            addresses = pal_addresses
+        case 4643840:
+            addresses = ntsc_addresses
+        case _:
+            raise ValueError("Could not recognize DOL region.")
+    for address, rows in addresses.items():
+        segment: bytearray
+        if obj.keys() >= frozenset(rows):
+            segment = bytearray(len(rows) * 16)
+        else:
+            file.seek(address)
+            segment = bytearray(file.read(len(rows) * 16))
+        for offset, row in zip(count(step=16), rows):
+            content: TrophyRow
+            try:
+                content = obj[row]
+            except KeyError:
+                continue
+            pack_into(
+                ">IIII",
+                segment,
+                offset,
+                *(time // timedelta(milliseconds=1) for time in reversed(content)),
+            )
+        file.seek(address)
+        file.write(segment)
 
-    def load(self) -> Mapping[StageID, TrophyRow]:
+
+@overload
+def dumps(
+    obj: Mapping[StageID, TrophyRow],
+    template: ReadableBuffer,
+    *,
+    in_place: Literal[False] = False,
+) -> bytes:
+    pass
+
+
+@overload
+def dumps(
+    obj: Mapping[StageID, TrophyRow],
+    template: WriteableBuffer,
+    *,
+    in_place: Literal[True],
+) -> None:
+    pass
+
+
+def dumps(
+    obj: Mapping[StageID, TrophyRow], template: Buffer, *, in_place: bool = False
+) -> Optional[bytes]:
+    if in_place:
         addresses: Mapping[int, Sequence[StageID]]
-        match self.path.stat().st_size:
+        match memoryview(template).nbytes:
             case 4664896:
-                addresses = self.pal_addresses
+                addresses = pal_addresses
             case 4643840:
-                addresses = self.ntsc_addresses
+                addresses = ntsc_addresses
             case _:
-                ValueError("Could not recognize DOL region.")
-        with open(self.path, "rb") as f:
-            ret: MutableMapping[StageID, TrophyRow] = {}
-            for address, rows in addresses.items():
-                f.seek(address)
-                ret.update(
-                    {
-                        stage_id: TrophyRow(
-                            *(timedelta(milliseconds=time) for time in reversed(data))
-                        )
-                        for stage_id, data in zip(
-                            rows,
-                            iter_unpack(">IIII", f.read(len(rows) * 16)),
-                            strict=True,
-                        )
-                    }
+                raise ValueError("Could not recognize DOL region.")
+        for offset, row in chain.from_iterable(
+            zip(count(address, 16), rows) for address, rows in addresses.items()
+        ):
+            content: TrophyRow
+            try:
+                content = obj[row]
+            except KeyError:
+                continue
+            pack_into(
+                ">IIII",
+                template,
+                offset,
+                *(time // timedelta(milliseconds=1) for time in reversed(content)),
+            )
+        return None
+    else:
+        ret: Final[bytearray] = bytearray(template)
+        dumps(obj, ret, in_place=True)
+        return bytes(ret)
+
+
+def load(file: BufferedRandom) -> Mapping[StageID, TrophyRow]:
+    addresses: Mapping[int, Sequence[StageID]]
+    match file.seek(0, SEEK_END):
+        case 4664896:
+            addresses = pal_addresses
+        case 4643840:
+            addresses = ntsc_addresses
+        case _:
+            raise ValueError("Could not recognize DOL region.")
+    ret: MutableMapping[StageID, TrophyRow] = {}
+    for address, rows in addresses.items():
+        file.seek(address)
+        ret.update(
+            {
+                stage_id: TrophyRow(
+                    *(timedelta(milliseconds=time) for time in reversed(data))
                 )
-            return ret
+                for stage_id, data in zip(
+                    rows,
+                    iter_unpack(">IIII", file.read(len(rows) * 16)),
+                    strict=True,
+                )
+            }
+        )
+    return frozendict(ret)
 
-    @property
-    def path(self) -> Path:
-        return self._path
 
-    def __repr__(self) -> str:
-        return f"{type(self).__name__}({self.path!r})"
-
-    def save(self, data: Mapping[StageID, TrophyRow], /) -> None:
-        addresses: Mapping[int, Sequence[StageID]]
-        match self.path.stat().st_size:
-            case 4664896:
-                addresses = self.pal_addresses
-            case 4643840:
-                addresses = self.ntsc_addresses
-            case _:
-                ValueError("Could not recognize DOL region.")
-        with open(self.path, "r+b") as f:
-            for address, rows in addresses.items():
-                segment: bytearray
-                if data.keys() >= frozenset(rows):
-                    segment = bytearray(len(rows) * 16)
-                else:
-                    f.seek(address)
-                    segment = bytearray(f.read(len(rows) * 16))
-                for i, row in enumerate(rows):
-                    content: TrophyRow
-                    try:
-                        content = data[row]
-                    except KeyError:
-                        continue
-                    pack_into(
-                        ">IIII",
-                        segment,
-                        i * 16,
-                        *(
-                            time // timedelta(milliseconds=1)
-                            for time in reversed(content)
-                        ),
-                    )
-                f.seek(address)
-                f.write(segment)
+def loads(data: ReadableBuffer, /) -> Mapping[StageID, TrophyRow]:
+    addresses: Mapping[int, Sequence[StageID]]
+    match memoryview(data).nbytes:
+        case 4664896:
+            addresses = pal_addresses
+        case 4643840:
+            addresses = ntsc_addresses
+        case _:
+            raise ValueError("Could not recognize DOL region.")
+    ret: MutableMapping[StageID, TrophyRow] = {}
+    for offset, row in chain.from_iterable(
+        zip(count(address, 16), rows) for address, rows in addresses.items()
+    ):
+        ret[row] = TrophyRow(
+            *(
+                timedelta(milliseconds=time)
+                for time in reversed(unpack_from(">IIII", data, offset))
+            )
+        )
+    return frozendict(ret)

@@ -1,11 +1,8 @@
-from abc import ABC, abstractmethod
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Iterator, Sequence
 from datetime import timedelta
 from typing import Any, Final, Literal
 
-from .. import StageID
-
-__all__: Final[Sequence[str]] = ("TrophyRow", "TrophyTable")
+__all__: Final[Sequence[str]] = ("TrophyRow",)
 
 
 class TrophyRow:
@@ -93,15 +90,3 @@ class TrophyRow:
     @property
     def silver(self) -> timedelta:
         return self._silver
-
-
-class TrophyTable(ABC):
-    __slots__ = ()
-
-    @abstractmethod
-    def load(self) -> Mapping[StageID, TrophyRow]:
-        pass
-
-    @abstractmethod
-    def save(self, data: Mapping[StageID, TrophyRow], /) -> None:
-        pass
