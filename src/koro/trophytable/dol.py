@@ -10,8 +10,9 @@ from .. import StageID
 from . import TrophyRow
 
 if TYPE_CHECKING:
-    from _typeshed import ReadableBuffer, WriteableBuffer
+    from _typeshed import FileDescriptorOrPath, ReadableBuffer, WriteableBuffer
 else:
+    FileDescriptorOrPath = Any
     ReadableBuffer = Any
     WriteableBuffer = Any
 
@@ -118,7 +119,13 @@ _LENGTH_TO_ADDRESSES: Final[Mapping[int, Mapping[int, Sequence[StageID]]]] = fro
 )
 
 
-def dump(obj: Mapping[StageID, TrophyRow], file: BufferedRandom) -> None:
+def dump(
+    obj: Mapping[StageID, TrophyRow], file: BufferedRandom | FileDescriptorOrPath
+) -> None:
+    if not isinstance(file, BufferedRandom):
+        with open(file, "r+b") as f:
+            dump(obj, f)
+            return
     try:
         addresses: Final[Mapping[int, Sequence[StageID]]] = _LENGTH_TO_ADDRESSES[
             file.seek(0, SEEK_END)
@@ -197,7 +204,10 @@ def dumps(
         return bytes(ret)
 
 
-def load(file: BufferedRandom) -> Mapping[StageID, TrophyRow]:
+def load(file: BufferedRandom | FileDescriptorOrPath) -> Mapping[StageID, TrophyRow]:
+    if not isinstance(file, BufferedRandom):
+        with open(file, "r+b") as f:
+            return load(f)
     try:
         addresses: Final[Mapping[int, Sequence[StageID]]] = _LENGTH_TO_ADDRESSES[
             file.seek(0, SEEK_END)
