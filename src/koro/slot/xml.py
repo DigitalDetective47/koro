@@ -144,9 +144,8 @@ class XmlSlot(FileSlot):
             return element.findtext(tag).strip().split()  # type: ignore[union-attr]
 
         def get_pos_rot(element: Element, /) -> Iterator[float]:
-            return chain(
-                map(float, get_values(element, "pos")),
-                map(float, get_values(element, "rot")),
+            return map(
+                float, chain(get_values(element, "pos"), get_values(element, "rot"))
             )
 
         root: Final[Element] = data
