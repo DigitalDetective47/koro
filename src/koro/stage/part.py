@@ -454,19 +454,18 @@ class MovingTile(FixedSpeedDevice):
 
     @property
     def cost(self) -> Literal[20, 70, 35, 40, 50, 65]:
-        match self.shape:
-            case PartModel.Tile10x10:
-                return 20
-            case PartModel.Tile20x20 | PartModel.TileA30x30:
-                return 70
-            case PartModel.TileA30x90:
-                return 35
-            case PartModel.Tile90x90 | PartModel.HoleB90x90:
-                return 40
-            case PartModel.FunnelPipe:
-                return 50
-            case PartModel.StraightPipe:
-                return 65
+        return frozendict(
+            {
+                PartModel.Tile10x10: 20,
+                PartModel.Tile20x20: 70,
+                PartModel.TileA30x30: 70,
+                PartModel.TileA30x90: 35,
+                PartModel.Tile90x90: 40,
+                PartModel.HoleB90x90: 40,
+                PartModel.FunnelPipe: 50,
+                PartModel.StraightPipe: 65,
+            }
+        )[self.shape]
 
     @property
     def dest_x(self) -> float:
@@ -915,11 +914,9 @@ class DashTunnel(BasePart):
 
     @property
     def cost(self) -> Literal[35, 100]:
-        match self.shape:
-            case DeviceModel.DashTunnelA:
-                return 35
-            case DeviceModel.DashTunnelB:
-                return 100
+        return frozendict({DeviceModel.DashTunnelA: 35, DeviceModel.DashTunnelB: 100})[
+            self.shape
+        ]
 
     def __eq__(self, other: Any, /) -> bool:
         return (

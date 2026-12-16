@@ -732,55 +732,35 @@ class XmlSlot(FileSlot):
                     DeviceModel.Crystal if device.progress % 2 else DeviceModel.Respawn
                 )
             elif isinstance(device, MovingTile):
-                match device.shape:
-                    case PartModel.Tile10x10:
-                        return (
-                            DeviceModel.MovingTile10x10Switch
-                            if device.switch
-                            else DeviceModel.MovingTile10x10
-                        )
-                    case PartModel.Tile20x20:
-                        return (
-                            DeviceModel.MovingTile20x20Switch
-                            if device.switch
-                            else DeviceModel.MovingTile20x20
-                        )
-                    case PartModel.TileA30x30:
-                        return (
-                            DeviceModel.MovingTile30x30Switch
-                            if device.switch
-                            else DeviceModel.MovingTile30x30
-                        )
-                    case PartModel.TileA30x90:
-                        return (
-                            DeviceModel.MovingTile30x90Switch
-                            if device.switch
-                            else DeviceModel.MovingTile30x90
-                        )
-                    case PartModel.Tile90x90:
-                        return (
-                            DeviceModel.MovingTile90x90ASwitch
-                            if device.switch
-                            else DeviceModel.MovingTile90x90A
-                        )
-                    case PartModel.HoleB90x90:
-                        return (
-                            DeviceModel.MovingTile90x90BSwitch
-                            if device.switch
-                            else DeviceModel.MovingTile90x90B
-                        )
-                    case PartModel.FunnelPipe:
-                        return DeviceModel.MovingFunnelPipe
-                    case PartModel.StraightPipe:
-                        return DeviceModel.MovingStraightPipe
+                return frozendict(
+                    {
+                        (PartModel.Tile10x10, False): DeviceModel.MovingTile10x10,
+                        (PartModel.Tile10x10, True): DeviceModel.MovingTile10x10Switch,
+                        (PartModel.Tile20x20, False): DeviceModel.MovingTile20x20,
+                        (PartModel.Tile20x20, True): DeviceModel.MovingTile20x20Switch,
+                        (PartModel.TileA30x30, False): DeviceModel.MovingTile30x30,
+                        (PartModel.TileA30x30, True): DeviceModel.MovingTile30x30Switch,
+                        (PartModel.TileA30x90, False): DeviceModel.MovingTile30x90,
+                        (PartModel.TileA30x90, True): DeviceModel.MovingTile30x90Switch,
+                        (PartModel.Tile90x90, False): DeviceModel.MovingTile90x90A,
+                        (PartModel.Tile90x90, True): DeviceModel.MovingTile90x90ASwitch,
+                        (PartModel.HoleB90x90, False): DeviceModel.MovingTile90x90B,
+                        (
+                            PartModel.HoleB90x90,
+                            True,
+                        ): DeviceModel.MovingTile90x90BSwitch,
+                        (PartModel.FunnelPipe, False): DeviceModel.MovingFunnelPipe,
+                        (PartModel.StraightPipe, False): DeviceModel.MovingStraightPipe,
+                    }
+                )[device.shape, device.switch]
             elif isinstance(device, MovingCurve):
-                match device.shape:
-                    case PartModel.CurveS:
-                        return DeviceModel.MovingCurveS
-                    case PartModel.CurveM:
-                        return DeviceModel.MovingCurveM
-                    case PartModel.CurveL:
-                        return DeviceModel.MovingCurveL
+                return frozendict(
+                    {
+                        PartModel.CurveS: DeviceModel.MovingCurveS,
+                        PartModel.CurveM: DeviceModel.MovingCurveM,
+                        PartModel.CurveL: DeviceModel.MovingCurveL,
+                    }
+                )[device.shape]
             elif isinstance(device, SlidingTile):
                 return DeviceModel.SlidingTile
             elif isinstance(device, ConveyorBelt):
@@ -788,14 +768,16 @@ class XmlSlot(FileSlot):
             elif isinstance(device, (DashTunnel, TextBox)):
                 return device.shape
             elif isinstance(device, SeesawBlock):
-                if device.auto:
-                    match device.shape:
-                        case DeviceModel.SeesawLBlock:
-                            return DeviceModel.AutoSeesawLBlock
-                        case DeviceModel.SeesawIBlock:
-                            return DeviceModel.AutoSeesawIBlock
-                else:
-                    return device.shape
+                return (
+                    frozendict(
+                        {
+                            DeviceModel.SeesawLBlock: DeviceModel.AutoSeesawLBlock,
+                            DeviceModel.SeesawIBlock: DeviceModel.AutoSeesawIBlock,
+                        }
+                    )[device.shape]
+                    if device.auto
+                    else device.shape
+                )
             elif isinstance(device, Cannon):
                 return DeviceModel.Cannon
             elif isinstance(device, Drawbridge):

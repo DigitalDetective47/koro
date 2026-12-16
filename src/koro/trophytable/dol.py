@@ -114,14 +114,12 @@ ntsc_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
 
 
 def dump(obj: Mapping[StageID, TrophyRow], file: BufferedRandom) -> None:
-    addresses: Mapping[int, Sequence[StageID]]
-    match file.seek(0, SEEK_END):
-        case 4664896:
-            addresses = pal_addresses
-        case 4643840:
-            addresses = ntsc_addresses
-        case _:
-            raise ValueError("Could not recognize DOL region.")
+    try:
+        addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+            {4664896: pal_addresses, 4643840: ntsc_addresses}
+        )[file.seek(0, SEEK_END)]
+    except KeyError:
+        raise ValueError("Could not recognize DOL region.")
     for address, rows in addresses.items():
         segment: bytearray
         if obj.keys() >= frozenset(rows):
@@ -169,14 +167,12 @@ def dumps(
     obj: Mapping[StageID, TrophyRow], template: Buffer, *, in_place: bool = False
 ) -> Optional[bytes]:
     if in_place:
-        addresses: Mapping[int, Sequence[StageID]]
-        match memoryview(template).nbytes:
-            case 4664896:
-                addresses = pal_addresses
-            case 4643840:
-                addresses = ntsc_addresses
-            case _:
-                raise ValueError("Could not recognize DOL region.")
+        try:
+            addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+                {4664896: pal_addresses, 4643840: ntsc_addresses}
+            )[memoryview(template).nbytes]
+        except KeyError:
+            raise ValueError("Could not recognize DOL region.")
         for offset, row in chain.from_iterable(
             zip(count(address, 16), rows) for address, rows in addresses.items()
         ):
@@ -199,14 +195,12 @@ def dumps(
 
 
 def load(file: BufferedRandom) -> Mapping[StageID, TrophyRow]:
-    addresses: Mapping[int, Sequence[StageID]]
-    match file.seek(0, SEEK_END):
-        case 4664896:
-            addresses = pal_addresses
-        case 4643840:
-            addresses = ntsc_addresses
-        case _:
-            raise ValueError("Could not recognize DOL region.")
+    try:
+        addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+            {4664896: pal_addresses, 4643840: ntsc_addresses}
+        )[file.seek(0, SEEK_END)]
+    except KeyError:
+        raise ValueError("Could not recognize DOL region.")
     ret: MutableMapping[StageID, TrophyRow] = {}
     for address, rows in addresses.items():
         file.seek(address)
@@ -226,14 +220,12 @@ def load(file: BufferedRandom) -> Mapping[StageID, TrophyRow]:
 
 
 def loads(data: ReadableBuffer, /) -> Mapping[StageID, TrophyRow]:
-    addresses: Mapping[int, Sequence[StageID]]
-    match memoryview(data).nbytes:
-        case 4664896:
-            addresses = pal_addresses
-        case 4643840:
-            addresses = ntsc_addresses
-        case _:
-            raise ValueError("Could not recognize DOL region.")
+    try:
+        addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
+            {4664896: pal_addresses, 4643840: ntsc_addresses}
+        )[memoryview(data).nbytes]
+    except KeyError:
+        raise ValueError("Could not recognize DOL region.")
     ret: MutableMapping[StageID, TrophyRow] = {}
     for offset, row in chain.from_iterable(
         zip(count(address, 16), rows) for address, rows in addresses.items()
