@@ -1,14 +1,74 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from itertools import chain
-from re import Match, fullmatch
+from re import Match, Pattern, compile
 from typing import Final, Optional
 
-from .. import StageID
+from .. import StageID, _regions_with_difficulty
 from ..stage import Stage
 from .file import FileSlot
 from .xml import XmlSlot
 
 __all__: Final[Sequence[str]] = ("BinSlot",)
+
+_A_TO_REGION: Final[Mapping[StageID.Region, int]] = frozendict(
+    {
+        StageID.Region.THE_EMPTY_LOT: 1,
+        StageID.Region.NEIGHBORS_HOUSE: 2,
+        StageID.Region.SIZZLIN_DESERT: 3,
+        StageID.Region.CHILL_MOUNTAIN: 4,
+        StageID.Region.OCEAN_TREASURE: 5,
+        StageID.Region.SPACE_STATION: 6,
+        StageID.Region.STUMP_TEMPLE: 7,
+        StageID.Region.CANDY_ISLAND: 8,
+        StageID.Region.CANDY_ISLAND_2: 8,
+        StageID.Region.HAUNTED_HOUSE: 9,
+        StageID.Region.HAUNTED_HOUSE_DARKNESS: 10,
+        StageID.Region.CITY: 11,
+        StageID.Region.NIGHT_CITY: 12,
+        StageID.Region.TUTORIAL: 13,
+        StageID.Region.WII_BALANCE_BOARD: 15,
+        StageID.Region.RANKING_STAGE: 16,
+        StageID.Region.HUDSON: 19,
+    }
+)
+_DIFFICULTY_TO_SUFFIX: Final[Mapping[Optional[StageID.Difficulty], str]] = frozendict(
+    {
+        StageID.Difficulty.EASY: "E",
+        StageID.Difficulty.NORMAL: "",
+        StageID.Difficulty.HARD: "H",
+        None: "",
+    }
+)
+_REGION_TO_A: Final[Mapping[int, StageID.Region]] = frozendict(
+    {
+        1: StageID.Region.THE_EMPTY_LOT,
+        2: StageID.Region.NEIGHBORS_HOUSE,
+        3: StageID.Region.SIZZLIN_DESERT,
+        4: StageID.Region.CHILL_MOUNTAIN,
+        5: StageID.Region.OCEAN_TREASURE,
+        6: StageID.Region.SPACE_STATION,
+        7: StageID.Region.STUMP_TEMPLE,
+        8: StageID.Region.CANDY_ISLAND,
+        9: StageID.Region.HAUNTED_HOUSE,
+        10: StageID.Region.HAUNTED_HOUSE_DARKNESS,
+        11: StageID.Region.CITY,
+        12: StageID.Region.NIGHT_CITY,
+        13: StageID.Region.TUTORIAL,
+        15: StageID.Region.WII_BALANCE_BOARD,
+        16: StageID.Region.RANKING_STAGE,
+        19: StageID.Region.HUDSON,
+    }
+)
+_STAGE_FILENAME_PATTERN: Final[Pattern[str]] = compile(
+    r"A(?P<area>\d{2})S(?P<stage>\d{3})(?P<difficulty>[EH]?)\.bin"
+)
+_SUFFIX_TO_DIFFICULTY: Final[Mapping[str, StageID.Difficulty]] = frozendict(
+    {
+        "E": StageID.Difficulty.EASY,
+        "": StageID.Difficulty.NORMAL,
+        "H": StageID.Difficulty.HARD,
+    }
+)
 
 
 class BinSlot(FileSlot):
@@ -158,43 +218,18 @@ class BinSlot(FileSlot):
 
     @staticmethod
     def filename_to_stageid(filename: str, /) -> StageID:
-        m: Final[Optional[Match]] = fullmatch(
-            r"A(?P<area>\d{2})S(?P<stage>\d{3})(?P<difficulty>[EH]?)\.bin", filename
-        )
+        m: Final[Optional[Match]] = _STAGE_FILENAME_PATTERN.fullmatch(filename)
         if m is None:
             raise ValueError("Filename did not match the required pattern")
         area: StageID.Region
         try:
-            area = frozendict(
-                {
-                    1: StageID.Region.THE_EMPTY_LOT,
-                    2: StageID.Region.NEIGHBORS_HOUSE,
-                    3: StageID.Region.SIZZLIN_DESERT,
-                    4: StageID.Region.CHILL_MOUNTAIN,
-                    5: StageID.Region.OCEAN_TREASURE,
-                    6: StageID.Region.SPACE_STATION,
-                    7: StageID.Region.STUMP_TEMPLE,
-                    8: StageID.Region.CANDY_ISLAND,
-                    9: StageID.Region.HAUNTED_HOUSE,
-                    10: StageID.Region.HAUNTED_HOUSE_DARKNESS,
-                    11: StageID.Region.CITY,
-                    12: StageID.Region.NIGHT_CITY,
-                    13: StageID.Region.TUTORIAL,
-                    15: StageID.Region.WII_BALANCE_BOARD,
-                    16: StageID.Region.RANKING_STAGE,
-                    19: StageID.Region.HUDSON,
-                }
-            )[int(m["area"])]
-        except:
+            area = _REGION_TO_A[int(m["area"])]
+        except KeyError:
             raise ValueError(f'Area {m["area"]} not recognized')
         stage: int = int(m["stage"])
-        difficulty: Optional[StageID.Difficulty] = frozendict(
-            {
-                "E": StageID.Difficulty.EASY,
-                "": StageID.Difficulty.NORMAL,
-                "H": StageID.Difficulty.HARD,
-            }
-        )[m["difficulty"]]
+        difficulty: Optional[StageID.Difficulty] = _SUFFIX_TO_DIFFICULTY[
+            m["difficulty"]
+        ]
         if (
             area is StageID.Region.CANDY_ISLAND
             and difficulty is StageID.Difficulty.HARD
@@ -206,18 +241,7 @@ class BinSlot(FileSlot):
                 "Hudson 06 \u2013 20 are stored in the save file; these stages are not used."
             )
         if (
-            area
-            not in frozenset(
-                {
-                    StageID.Region.THE_EMPTY_LOT,
-                    StageID.Region.NEIGHBORS_HOUSE,
-                    StageID.Region.SIZZLIN_DESERT,
-                    StageID.Region.CHILL_MOUNTAIN,
-                    StageID.Region.OCEAN_TREASURE,
-                    StageID.Region.SPACE_STATION,
-                    StageID.Region.STUMP_TEMPLE,
-                }
-            )
+            area not in _regions_with_difficulty
             and difficulty is StageID.Difficulty.NORMAL
         ):
             difficulty = None
@@ -233,37 +257,4 @@ class BinSlot(FileSlot):
             raise ValueError("Survivals don't have dedicated stage files.")
         elif stageid.region is stageid.Region.HUDSON and stageid.number > 5:
             raise ValueError("Hudson 06 \u2013 20 are stored in the save file.")
-        difficulty_string: Final[str] = (
-            "H"
-            if stageid.region is stageid.Region.CANDY_ISLAND_2
-            else frozendict(
-                {
-                    stageid.Difficulty.EASY: "E",
-                    stageid.Difficulty.NORMAL: "",
-                    stageid.Difficulty.HARD: "H",
-                    None: "",
-                }
-            )[stageid.difficulty]
-        )
-        region_number: Final[int] = frozendict(
-            {
-                stageid.Region.THE_EMPTY_LOT: 1,
-                stageid.Region.NEIGHBORS_HOUSE: 2,
-                stageid.Region.SIZZLIN_DESERT: 3,
-                stageid.Region.CHILL_MOUNTAIN: 4,
-                stageid.Region.OCEAN_TREASURE: 5,
-                stageid.Region.SPACE_STATION: 6,
-                stageid.Region.STUMP_TEMPLE: 7,
-                stageid.Region.CANDY_ISLAND: 8,
-                stageid.Region.CANDY_ISLAND_2: 8,
-                stageid.Region.HAUNTED_HOUSE: 9,
-                stageid.Region.HAUNTED_HOUSE_DARKNESS: 10,
-                stageid.Region.CITY: 11,
-                stageid.Region.NIGHT_CITY: 12,
-                stageid.Region.TUTORIAL: 13,
-                stageid.Region.WII_BALANCE_BOARD: 15,
-                stageid.Region.RANKING_STAGE: 16,
-                stageid.Region.HUDSON: 19,
-            }
-        )[stageid.region]
-        return f"A{region_number:02}S{stageid.number:03}{difficulty_string}.bin"
+        return f"A{_A_TO_REGION[stageid.region]:02}S{stageid.number:03}{'H' if stageid.region is stageid.Region.CANDY_ISLAND_2 else _DIFFICULTY_TO_SUFFIX[stageid.difficulty]}.bin"

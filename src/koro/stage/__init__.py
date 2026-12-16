@@ -1,4 +1,4 @@
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from enum import Enum, unique
 from typing import Any, Final
 
@@ -34,23 +34,7 @@ class Theme(Enum):
 
     @property
     def decorations_available(self) -> int:
-        return frozendict(
-            {
-                Theme.HAUNTED_HOUSE_DARKNESS: 8,
-                Theme.NIGHT_CITY: 7,
-                Theme.THE_EMPTY_LOT: 10,
-                Theme.NEIGHBORS_HOUSE: 5,
-                Theme.SIZZLIN_DESERT: 8,
-                Theme.CHILL_MOUNTAIN: 9,
-                Theme.OCEAN_TREASURE: 9,
-                Theme.SPACE_STATION: 7,
-                Theme.STUMP_TEMPLE: 6,
-                Theme.TUTORIAL: 12,
-                Theme.CANDY_ISLAND: 4,
-                Theme.HAUNTED_HOUSE: 8,
-                Theme.CITY: 7,
-            }
-        )[self]
+        return _DECORATIONS_AVAILABLE[self]
 
 
 class Stage(set[BasePart]):
@@ -112,3 +96,22 @@ class Stage(set[BasePart]):
     @tilt_lock.setter
     def tilt_lock(self, value: bool, /) -> None:
         self._tilt_lock = value
+
+
+_DECORATIONS_AVAILABLE: Final[Mapping[Theme, int]] = frozendict(
+    {
+        Theme.HAUNTED_HOUSE_DARKNESS: 8,
+        Theme.NIGHT_CITY: 7,
+        Theme.THE_EMPTY_LOT: 10,
+        Theme.NEIGHBORS_HOUSE: 5,
+        Theme.SIZZLIN_DESERT: 8,
+        Theme.CHILL_MOUNTAIN: 9,
+        Theme.OCEAN_TREASURE: 9,
+        Theme.SPACE_STATION: 7,
+        Theme.STUMP_TEMPLE: 6,
+        Theme.TUTORIAL: 12,
+        Theme.CANDY_ISLAND: 4,
+        Theme.HAUNTED_HOUSE: 8,
+        Theme.CITY: 7,
+    }
+)

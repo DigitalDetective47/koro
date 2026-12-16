@@ -1,8 +1,8 @@
-from collections.abc import Iterator, MutableMapping, Sequence
+from collections.abc import Iterator, Mapping, MutableMapping, Sequence
 from io import StringIO
 from itertools import chain
 from os import SEEK_END
-from typing import Final
+from typing import Final, Literal
 from xml.etree.ElementTree import Element, ElementTree, fromstring
 
 from ..stage import EditUser, Stage, Theme
@@ -53,6 +53,65 @@ from ..stage.part import (
 from .file import FileSlot
 
 __all__: Final[Sequence[str]] = ("XmlSlot",)
+
+_AUTO_SEESAW_MODELS: Final[
+    Mapping[Literal[DeviceModel.SeesawLBlock, DeviceModel.SeesawIBlock], DeviceModel]
+] = frozendict(
+    {
+        DeviceModel.SeesawLBlock: DeviceModel.AutoSeesawLBlock,
+        DeviceModel.SeesawIBlock: DeviceModel.AutoSeesawIBlock,
+    }
+)
+_FLOAT_TO_SPEED: Final[Mapping[float, Speed]] = frozendict(
+    {Speed.SLOW: 0.5, Speed.NORMAL: 1.0, Speed.FAST: 1.5}
+)
+_MOVING_CURVE_DEVICE_MODELS: Final[
+    Mapping[Literal[PartModel.CurveS, PartModel.CurveM, PartModel.CurveL], DeviceModel]
+] = frozendict(
+    {
+        PartModel.CurveS: DeviceModel.MovingCurveS,
+        PartModel.CurveM: DeviceModel.MovingCurveM,
+        PartModel.CurveL: DeviceModel.MovingCurveL,
+    }
+)
+_MOVING_TILE_DEVICE_MODELS: Final[
+    Mapping[
+        tuple[
+            Literal[
+                PartModel.Tile10x10,
+                PartModel.Tile20x20,
+                PartModel.TileA30x30,
+                PartModel.TileA30x90,
+                PartModel.Tile90x90,
+                PartModel.HoleB90x90,
+                PartModel.FunnelPipe,
+                PartModel.StraightPipe,
+            ],
+            bool,
+        ],
+        DeviceModel,
+    ]
+] = frozendict(
+    {
+        (PartModel.Tile10x10, False): DeviceModel.MovingTile10x10,
+        (PartModel.Tile10x10, True): DeviceModel.MovingTile10x10Switch,
+        (PartModel.Tile20x20, False): DeviceModel.MovingTile20x20,
+        (PartModel.Tile20x20, True): DeviceModel.MovingTile20x20Switch,
+        (PartModel.TileA30x30, False): DeviceModel.MovingTile30x30,
+        (PartModel.TileA30x30, True): DeviceModel.MovingTile30x30Switch,
+        (PartModel.TileA30x90, False): DeviceModel.MovingTile30x90,
+        (PartModel.TileA30x90, True): DeviceModel.MovingTile30x90Switch,
+        (PartModel.Tile90x90, False): DeviceModel.MovingTile90x90A,
+        (PartModel.Tile90x90, True): DeviceModel.MovingTile90x90ASwitch,
+        (PartModel.HoleB90x90, False): DeviceModel.MovingTile90x90B,
+        (PartModel.HoleB90x90, True): DeviceModel.MovingTile90x90BSwitch,
+        (PartModel.FunnelPipe, False): DeviceModel.MovingFunnelPipe,
+        (PartModel.StraightPipe, False): DeviceModel.MovingStraightPipe,
+    }
+)
+_SPEED_TO_FLOAT: Final[Mapping[float, Speed]] = frozendict(
+    {0.5: Speed.SLOW, 1.0: Speed.NORMAL, 1.5: Speed.FAST}
+)
 
 
 class XmlSlot(FileSlot):
@@ -152,13 +211,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.Tile10x10,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                 )
                             )
                         case DeviceModel.MovingTile20x20:
@@ -172,13 +227,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.Tile20x20,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     walls=(
                                         MovingTile.Walls(0)
                                         if elem.find("hook") is None
@@ -199,13 +250,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.TileA30x30,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     walls=(
                                         MovingTile.Walls(0)
                                         if elem.find("hook") is None
@@ -226,13 +273,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.TileA30x90,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                 )
                             )
                         case DeviceModel.MovingTile90x90A:
@@ -246,13 +289,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.Tile90x90,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                 )
                             )
                         case DeviceModel.MovingTile90x90B:
@@ -266,13 +305,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.HoleB90x90,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                 )
                             )
                         case DeviceModel.MovingTile10x10Switch:
@@ -286,13 +321,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.Tile10x10,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     switch=True,
                                 )
                             )
@@ -307,13 +338,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.Tile20x20,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     switch=True,
                                     walls=(
                                         MovingTile.Walls(0)
@@ -335,13 +362,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.TileA30x30,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     switch=True,
                                     walls=(
                                         MovingTile.Walls(0)
@@ -363,13 +386,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.TileA30x90,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     switch=True,
                                 )
                             )
@@ -384,13 +403,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.Tile90x90,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     switch=True,
                                 )
                             )
@@ -405,13 +420,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.HoleB90x90,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                     switch=True,
                                 )
                             )
@@ -426,13 +437,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.FunnelPipe,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                 )
                             )
                         case DeviceModel.MovingStraightPipe:
@@ -446,13 +453,9 @@ class XmlSlot(FileSlot):
                                         )
                                     ),  # type: ignore[arg-type]
                                     shape=PartModel.StraightPipe,
-                                    speed=frozendict(
-                                        {
-                                            0.5: Speed.SLOW,
-                                            1.0: Speed.NORMAL,
-                                            1.5: Speed.FAST,
-                                        }
-                                    )[float(get_values(elem, "anmspd")[0])],
+                                    speed=_SPEED_TO_FLOAT[
+                                        float(get_values(elem, "anmspd")[0])
+                                    ],
                                 )
                             )
                         case DeviceModel.MovingCurveS:
@@ -732,35 +735,9 @@ class XmlSlot(FileSlot):
                     DeviceModel.Crystal if device.progress % 2 else DeviceModel.Respawn
                 )
             elif isinstance(device, MovingTile):
-                return frozendict(
-                    {
-                        (PartModel.Tile10x10, False): DeviceModel.MovingTile10x10,
-                        (PartModel.Tile10x10, True): DeviceModel.MovingTile10x10Switch,
-                        (PartModel.Tile20x20, False): DeviceModel.MovingTile20x20,
-                        (PartModel.Tile20x20, True): DeviceModel.MovingTile20x20Switch,
-                        (PartModel.TileA30x30, False): DeviceModel.MovingTile30x30,
-                        (PartModel.TileA30x30, True): DeviceModel.MovingTile30x30Switch,
-                        (PartModel.TileA30x90, False): DeviceModel.MovingTile30x90,
-                        (PartModel.TileA30x90, True): DeviceModel.MovingTile30x90Switch,
-                        (PartModel.Tile90x90, False): DeviceModel.MovingTile90x90A,
-                        (PartModel.Tile90x90, True): DeviceModel.MovingTile90x90ASwitch,
-                        (PartModel.HoleB90x90, False): DeviceModel.MovingTile90x90B,
-                        (
-                            PartModel.HoleB90x90,
-                            True,
-                        ): DeviceModel.MovingTile90x90BSwitch,
-                        (PartModel.FunnelPipe, False): DeviceModel.MovingFunnelPipe,
-                        (PartModel.StraightPipe, False): DeviceModel.MovingStraightPipe,
-                    }
-                )[device.shape, device.switch]
+                return _MOVING_TILE_DEVICE_MODELS[device.shape, device.switch]
             elif isinstance(device, MovingCurve):
-                return frozendict(
-                    {
-                        PartModel.CurveS: DeviceModel.MovingCurveS,
-                        PartModel.CurveM: DeviceModel.MovingCurveM,
-                        PartModel.CurveL: DeviceModel.MovingCurveL,
-                    }
-                )[device.shape]
+                return _MOVING_CURVE_DEVICE_MODELS[device.shape]
             elif isinstance(device, SlidingTile):
                 return DeviceModel.SlidingTile
             elif isinstance(device, ConveyorBelt):
@@ -769,14 +746,7 @@ class XmlSlot(FileSlot):
                 return device.shape
             elif isinstance(device, SeesawBlock):
                 return (
-                    frozendict(
-                        {
-                            DeviceModel.SeesawLBlock: DeviceModel.AutoSeesawLBlock,
-                            DeviceModel.SeesawIBlock: DeviceModel.AutoSeesawIBlock,
-                        }
-                    )[device.shape]
-                    if device.auto
-                    else device.shape
+                    _AUTO_SEESAW_MODELS[device.shape] if device.auto else device.shape
                 )
             elif isinstance(device, Cannon):
                 return DeviceModel.Cannon
@@ -830,7 +800,7 @@ class XmlSlot(FileSlot):
                 return f"<hook> {(device._progress - 1) // 2} 0 </hook>\n"
             elif isinstance(device, MovingTile):
                 anmmov: Final[str] = (
-                    f"<anmspd> {minify(frozendict({Speed.SLOW: 0.5, Speed.NORMAL: 1.0, Speed.FAST: 1.5})[device.speed])} 0 </anmspd>\n<anmmov0> {serialize_numbers(device.x_pos, device.y_pos, device.z_pos)} </anmmov0>\n<anmmov1> {serialize_numbers(device.dest_x, device.dest_y, device.dest_z)} </anmmov1>"
+                    f"<anmspd> {minify(_FLOAT_TO_SPEED[device.speed])} 0 </anmspd>\n<anmmov0> {serialize_numbers(device.x_pos, device.y_pos, device.z_pos)} </anmmov0>\n<anmmov1> {serialize_numbers(device.dest_x, device.dest_y, device.dest_z)} </anmmov1>"
                 )
                 if device.walls:
                     match device.shape:

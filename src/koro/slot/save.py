@@ -1,7 +1,7 @@
 from collections.abc import Mapping, Sequence
 from io import BytesIO
 from pathlib import Path
-from re import Match, fullmatch
+from re import Match, Pattern, compile
 from typing import TYPE_CHECKING, Any, Final, Optional
 from warnings import warn
 
@@ -18,6 +18,7 @@ else:
 
 __all__: Final[Sequence[str]] = ("SaveSlot",)
 
+_EDITOR_DATA_FILENAME_PATTERN: Final[Pattern[str]] = compile(r"ed(\d{2})\.dat")
 _REGION_OFFSETS: Final[Mapping[StageID.Region, int]] = frozendict(
     {StageID.Region.ORIGINAL: 0, StageID.Region.FRIEND: 20, StageID.Region.HUDSON: 40}
 )
@@ -120,7 +121,9 @@ class SaveSlot(Slot):
 
     @property
     def stage_id(self) -> StageID:
-        m: Final[Optional[Match]] = fullmatch(r"ed(\d{2})\.dat", self._path.name)
+        m: Final[Optional[Match]] = _EDITOR_DATA_FILENAME_PATTERN.fullmatch(
+            self._path.name
+        )
         if m is None:
             raise ValueError(
                 "Final path component somehow doesn't end in an editor data filename."

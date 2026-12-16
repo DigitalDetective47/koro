@@ -3,7 +3,7 @@ from datetime import timedelta
 from io import BufferedRandom
 from itertools import chain, count, product
 from os import SEEK_END
-from struct import iter_unpack, pack_into, unpack_from
+from struct import Struct
 from typing import TYPE_CHECKING, Any, Final, Literal, Optional, overload
 
 from .. import StageID
@@ -112,12 +112,17 @@ ntsc_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
     }
 )
 
+_4I: Final[Struct] = Struct(">IIII")
+_LENGTH_TO_ADDRESSES: Final[Mapping[int, Mapping[int, Sequence[StageID]]]] = frozendict(
+    {4664896: pal_addresses, 4643840: ntsc_addresses}
+)
+
 
 def dump(obj: Mapping[StageID, TrophyRow], file: BufferedRandom) -> None:
     try:
-        addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
-            {4664896: pal_addresses, 4643840: ntsc_addresses}
-        )[file.seek(0, SEEK_END)]
+        addresses: Final[Mapping[int, Sequence[StageID]]] = _LENGTH_TO_ADDRESSES[
+            file.seek(0, SEEK_END)
+        ]
     except KeyError:
         raise ValueError("Could not recognize DOL region.")
     for address, rows in addresses.items():
@@ -133,8 +138,7 @@ def dump(obj: Mapping[StageID, TrophyRow], file: BufferedRandom) -> None:
                 content = obj[row]
             except KeyError:
                 continue
-            pack_into(
-                ">IIII",
+            _4I.pack_into(
                 segment,
                 offset,
                 *(time // timedelta(milliseconds=1) for time in reversed(content)),
@@ -168,9 +172,9 @@ def dumps(
 ) -> Optional[bytes]:
     if in_place:
         try:
-            addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
-                {4664896: pal_addresses, 4643840: ntsc_addresses}
-            )[memoryview(template).nbytes]
+            addresses: Final[Mapping[int, Sequence[StageID]]] = _LENGTH_TO_ADDRESSES[
+                memoryview(template).nbytes
+            ]
         except KeyError:
             raise ValueError("Could not recognize DOL region.")
         for offset, row in chain.from_iterable(
@@ -181,8 +185,7 @@ def dumps(
                 content = obj[row]
             except KeyError:
                 continue
-            pack_into(
-                ">IIII",
+            _4I.pack_into(
                 template,
                 offset,
                 *(time // timedelta(milliseconds=1) for time in reversed(content)),
@@ -196,9 +199,9 @@ def dumps(
 
 def load(file: BufferedRandom) -> Mapping[StageID, TrophyRow]:
     try:
-        addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
-            {4664896: pal_addresses, 4643840: ntsc_addresses}
-        )[file.seek(0, SEEK_END)]
+        addresses: Final[Mapping[int, Sequence[StageID]]] = _LENGTH_TO_ADDRESSES[
+            file.seek(0, SEEK_END)
+        ]
     except KeyError:
         raise ValueError("Could not recognize DOL region.")
     ret: MutableMapping[StageID, TrophyRow] = {}
@@ -210,9 +213,7 @@ def load(file: BufferedRandom) -> Mapping[StageID, TrophyRow]:
                     *(timedelta(milliseconds=time) for time in reversed(data))
                 )
                 for stage_id, data in zip(
-                    rows,
-                    iter_unpack(">IIII", file.read(len(rows) * 16)),
-                    strict=True,
+                    rows, _4I.iter_unpack(file.read(len(rows) * 16)), strict=True
                 )
             }
         )
@@ -221,9 +222,9 @@ def load(file: BufferedRandom) -> Mapping[StageID, TrophyRow]:
 
 def loads(data: ReadableBuffer, /) -> Mapping[StageID, TrophyRow]:
     try:
-        addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
-            {4664896: pal_addresses, 4643840: ntsc_addresses}
-        )[memoryview(data).nbytes]
+        addresses: Final[Mapping[int, Sequence[StageID]]] = _LENGTH_TO_ADDRESSES[
+            memoryview(data).nbytes
+        ]
     except KeyError:
         raise ValueError("Could not recognize DOL region.")
     ret: MutableMapping[StageID, TrophyRow] = {}
@@ -233,7 +234,7 @@ def loads(data: ReadableBuffer, /) -> Mapping[StageID, TrophyRow]:
         ret[row] = TrophyRow(
             *(
                 timedelta(milliseconds=time)
-                for time in reversed(unpack_from(">IIII", data, offset))
+                for time in reversed(_4I.unpack_from(data, offset))
             )
         )
     return frozendict(ret)

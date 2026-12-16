@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from enum import Enum, Flag, unique
 from io import StringIO
 from operator import index
@@ -49,6 +49,36 @@ __all__: Final[Sequence[str]] = (
     "UpsideDownBall",
     "UpsideDownStageDevice",
     "Warp",
+)
+
+_DASH_TUNNEL_COSTS: Final[
+    Mapping[Literal[DeviceModel.DashTunnelA, DeviceModel.DashTunnelB], Literal[35, 100]]
+] = frozendict({DeviceModel.DashTunnelA: 35, DeviceModel.DashTunnelB: 100})
+_MOVING_TILE_COSTS: Final[
+    Mapping[
+        Literal[
+            PartModel.Tile10x10,
+            PartModel.Tile20x20,
+            PartModel.TileA30x30,
+            PartModel.TileA30x90,
+            PartModel.Tile90x90,
+            PartModel.HoleB90x90,
+            PartModel.FunnelPipe,
+            PartModel.StraightPipe,
+        ],
+        Literal[20, 35, 40, 50, 65, 70],
+    ]
+] = frozendict(
+    {
+        PartModel.Tile10x10: 20,
+        PartModel.Tile20x20: 70,
+        PartModel.TileA30x30: 70,
+        PartModel.TileA30x90: 35,
+        PartModel.Tile90x90: 40,
+        PartModel.HoleB90x90: 40,
+        PartModel.FunnelPipe: 50,
+        PartModel.StraightPipe: 65,
+    }
 )
 
 
@@ -453,19 +483,8 @@ class MovingTile(FixedSpeedDevice):
         self._walls = walls
 
     @property
-    def cost(self) -> Literal[20, 70, 35, 40, 50, 65]:
-        return frozendict(
-            {
-                PartModel.Tile10x10: 20,
-                PartModel.Tile20x20: 70,
-                PartModel.TileA30x30: 70,
-                PartModel.TileA30x90: 35,
-                PartModel.Tile90x90: 40,
-                PartModel.HoleB90x90: 40,
-                PartModel.FunnelPipe: 50,
-                PartModel.StraightPipe: 65,
-            }
-        )[self.shape]
+    def cost(self) -> Literal[20, 35, 40, 50, 65, 70]:
+        return _MOVING_TILE_COSTS[self.shape]
 
     @property
     def dest_x(self) -> float:
@@ -914,9 +933,7 @@ class DashTunnel(BasePart):
 
     @property
     def cost(self) -> Literal[35, 100]:
-        return frozendict({DeviceModel.DashTunnelA: 35, DeviceModel.DashTunnelB: 100})[
-            self.shape
-        ]
+        return _DASH_TUNNEL_COSTS[self.shape]
 
     def __eq__(self, other: Any, /) -> bool:
         return (
