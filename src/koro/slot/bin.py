@@ -1,9 +1,9 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Mapping, Sequence
 from itertools import chain
 from re import Match, Pattern, compile
 from typing import Final, Optional
 
-from .. import StageID, _regions_with_difficulty
+from .. import StageID
 from ..stage import Stage
 from .file import FileSlot
 from .xml import XmlSlot
@@ -57,6 +57,18 @@ _REGION_TO_A: Final[Mapping[int, StageID.Region]] = frozendict(
         15: StageID.Region.WII_BALANCE_BOARD,
         16: StageID.Region.RANKING_STAGE,
         19: StageID.Region.HUDSON,
+    }
+)
+_REGIONS_WITH_DIFFICULTY: Final[Container[StageID.Region]] = frozenset(
+    {
+        StageID.Region.THE_EMPTY_LOT,
+        StageID.Region.NEIGHBORS_HOUSE,
+        StageID.Region.SIZZLIN_DESERT,
+        StageID.Region.CHILL_MOUNTAIN,
+        StageID.Region.OCEAN_TREASURE,
+        StageID.Region.SPACE_STATION,
+        StageID.Region.STUMP_TEMPLE,
+        StageID.Region.SURVIVAL,
     }
 )
 _STAGE_FILENAME_PATTERN: Final[Pattern[str]] = compile(
@@ -241,7 +253,7 @@ class BinSlot(FileSlot):
                 "Hudson 06 \u2013 20 are stored in the save file; these stages are not used."
             )
         if (
-            area not in _regions_with_difficulty
+            area not in _REGIONS_WITH_DIFFICULTY
             and difficulty is StageID.Difficulty.NORMAL
         ):
             difficulty = None

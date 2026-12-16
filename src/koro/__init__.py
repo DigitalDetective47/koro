@@ -1,4 +1,4 @@
-from collections.abc import Container, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from enum import Enum, auto, unique
 from operator import index
 from typing import Any, Final, Optional, SupportsIndex
@@ -161,17 +161,6 @@ class StageID:
         )
 
 
-from .slot import *
-from .slot.bin import *
-from .slot.file import *
-from .slot.save import *
-from .slot.xml import *
-from .stage import *
-from .stage.model import *
-from .stage.part import *
-from .trophytable import *
-from .trophytable import dol
-
 _DIFFICULTY_STRINGS: Final[Mapping[Optional[StageID.Difficulty], str]] = frozendict(
     {
         StageID.Difficulty.EASY: " (Easy)",
@@ -201,18 +190,6 @@ _REGION_NAMES: Final[Mapping[StageID.Region, str]] = frozendict(
         StageID.Region.ORIGINAL: "Original",
         StageID.Region.FRIEND: "Friend",
         StageID.Region.HUDSON: "Hudson",
-    }
-)
-_REGIONS_WITH_DIFFICULTY: Final[Container[StageID.Region]] = frozenset(
-    {
-        StageID.Region.THE_EMPTY_LOT,
-        StageID.Region.NEIGHBORS_HOUSE,
-        StageID.Region.SIZZLIN_DESERT,
-        StageID.Region.CHILL_MOUNTAIN,
-        StageID.Region.OCEAN_TREASURE,
-        StageID.Region.SPACE_STATION,
-        StageID.Region.STUMP_TEMPLE,
-        StageID.Region.SURVIVAL,
     }
 )
 _STAGES_PER_REGION: Final[Mapping[StageID.Region, int]] = frozendict(
@@ -249,3 +226,15 @@ _SURVIVAL_STAGE_NAMES: Final[Sequence[str]] = (
     "Stump Temple",
     "All",
 )
+
+from .slot import *
+from .slot.bin import *
+from .slot.bin import _REGIONS_WITH_DIFFICULTY
+from .slot.file import *
+from .slot.save import *
+from .slot.xml import *
+from .stage import *
+from .stage.model import *
+from .stage.part import *
+from .trophytable import *
+from .trophytable import dol
