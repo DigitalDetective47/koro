@@ -82,7 +82,7 @@ class XmlSlot(FileSlot):
             data = data.getroot()
 
         def get_values(element: Element, /, tag: str) -> Sequence[str]:
-            return element.find(tag).text.strip().split()  # type: ignore[union-attr]
+            return element.findtext(tag).strip().split()  # type: ignore[union-attr]
 
         def get_pos_rot(element: Element, /) -> Iterator[float]:
             return chain(
@@ -97,10 +97,10 @@ class XmlSlot(FileSlot):
             edit_user=(
                 EditUser.PROTECTED
                 if editinfo.find("EDITUSER") is None
-                else EditUser(int(editinfo.find("EDITUSER").text.strip()))  # type: ignore[union-attr]
+                else EditUser(int(editinfo.findtext("EDITUSER").strip()))  # type: ignore[union-attr]
             ),
-            theme=Theme(int(editinfo.find("THEME").text.strip())),  # type: ignore[union-attr]
-            tilt_lock=False if editinfo.find("LOCK") is None else bool(int(editinfo.find("LOCK").text.strip())),  # type: ignore[union-attr]
+            theme=Theme(int(editinfo.findtext("THEME").strip())),  # type: ignore[union-attr]
+            tilt_lock=False if editinfo.find("LOCK") is None else bool(int(editinfo.findtext("LOCK").strip())),  # type: ignore[union-attr]
         )
         groups: Final[MutableMapping[int, MutableMapping[int, Element]]] = {}
         for elem in root.find("STAGEDATA") or ():
