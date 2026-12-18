@@ -1,7 +1,8 @@
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, MutableMapping, Sequence
 from enum import Enum, auto, unique
+from itertools import chain, product
 from operator import index
-from typing import Any, Final, Optional, SupportsIndex
+from typing import Final, Optional, SupportsIndex, final
 
 __all__: Final[Sequence[str]] = (
     "Ant",
@@ -60,7 +61,19 @@ __all__: Final[Sequence[str]] = (
 )
 
 
-class StageID:
+class _StageIDType(type):
+    def __contains__(cls, other, /) -> bool:
+        return isinstance(other, cls)
+
+    def __iter__(cls) -> Iterator[StageID]:
+        return iter(_STAGE_IDS.values())
+
+    def __len__(cls) -> int:
+        return len(_STAGE_IDS)
+
+
+@final
+class StageID(metaclass=_StageIDType):
     @unique
     class Difficulty(Enum):
         EASY = auto()
@@ -101,13 +114,13 @@ class StageID:
     _number: int
     _region: Region
 
-    def __init__(
+    def __new__(
         self,
         region: Region,
         number: SupportsIndex,
         difficulty: Optional[Difficulty] = None,
         /,
-    ) -> None:
+    ) -> StageID:
         difficulty_expected: Final[bool] = region in _REGIONS_WITH_DIFFICULTY
         if difficulty_expected and difficulty is None:
             raise ValueError(f"{region} requires a difficulty")
@@ -120,24 +133,11 @@ class StageID:
             raise ValueError(
                 f"{region} has only {region.num_stages} stages (stage {number} specified)"
             )
-        self._difficulty = difficulty
-        self._number = number
-        self._region = region
+        return _STAGE_IDS[region, number, difficulty]
 
     @property
     def difficulty(self) -> Optional[Difficulty]:
         return self._difficulty
-
-    def __eq__(self, other: Any) -> bool:
-        return (
-            (
-                self.region is other.region
-                and self.number == other.number
-                and self.difficulty is other.difficulty
-            )
-            if isinstance(other, StageID)
-            else NotImplemented
-        )
 
     def __hash__(self) -> int:
         return hash((self.region, self.number, self.difficulty))
@@ -226,6 +226,54 @@ _SURVIVAL_STAGE_NAMES: Final[Sequence[str]] = (
     "Stump Temple",
     "All",
 )
+
+temp_members: MutableMapping[
+    tuple[StageID.Region, int, Optional[StageID.Difficulty]], StageID
+] = {}
+for difficulty, (region, number) in chain(
+    product(
+        (StageID.Difficulty.EASY, StageID.Difficulty.NORMAL, StageID.Difficulty.HARD),
+        chain.from_iterable(
+            ((region, number) for number in range(1, region.num_stages + 1))
+            for region in (
+                StageID.Region.THE_EMPTY_LOT,
+                StageID.Region.NEIGHBORS_HOUSE,
+                StageID.Region.SIZZLIN_DESERT,
+                StageID.Region.CHILL_MOUNTAIN,
+                StageID.Region.OCEAN_TREASURE,
+                StageID.Region.SPACE_STATION,
+                StageID.Region.STUMP_TEMPLE,
+                StageID.Region.SURVIVAL,
+            )
+        ),
+    ),
+    chain.from_iterable(
+        ((None, (region, number)) for number in range(1, region.num_stages + 1))
+        for region in (
+            StageID.Region.CANDY_ISLAND,
+            StageID.Region.CANDY_ISLAND_2,
+            StageID.Region.HAUNTED_HOUSE,
+            StageID.Region.HAUNTED_HOUSE_DARKNESS,
+            StageID.Region.CITY,
+            StageID.Region.NIGHT_CITY,
+            StageID.Region.TUTORIAL,
+            StageID.Region.WII_BALANCE_BOARD,
+            StageID.Region.RANKING_STAGE,
+            StageID.Region.ORIGINAL,
+            StageID.Region.FRIEND,
+            StageID.Region.HUDSON,
+        )
+    ),
+):
+    new: StageID = object.__new__(StageID)
+    new._region = region
+    new._number = number
+    new._difficulty = difficulty
+    temp_members[region, number, difficulty] = new
+_STAGE_IDS: Final[
+    Mapping[tuple[StageID.Region, int, Optional[StageID.Difficulty]], StageID]
+] = frozendict(temp_members)
+del temp_members
 
 from .slot import *
 from .slot.bin import *
