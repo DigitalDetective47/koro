@@ -31,19 +31,17 @@ main_segment: Final[Sequence[StageID]] = tuple(
     chain(
         (
             StageID(region, number, StageID.Difficulty.NORMAL)
-            for region, number in chain(
-                product(
-                    (
-                        StageID.Region.THE_EMPTY_LOT,
-                        StageID.Region.NEIGHBORS_HOUSE,
-                        StageID.Region.SIZZLIN_DESERT,
-                        StageID.Region.CHILL_MOUNTAIN,
-                        StageID.Region.OCEAN_TREASURE,
-                        StageID.Region.SPACE_STATION,
-                    ),
-                    range(1, 12),
-                ),
-                ((StageID.Region.STUMP_TEMPLE, number) for number in range(1, 11)),
+            for region, number in chain.from_iterable(
+                ((region, number) for number in range(1, region.num_stages + 1))
+                for region in (
+                    StageID.Region.THE_EMPTY_LOT,
+                    StageID.Region.NEIGHBORS_HOUSE,
+                    StageID.Region.SIZZLIN_DESERT,
+                    StageID.Region.CHILL_MOUNTAIN,
+                    StageID.Region.OCEAN_TREASURE,
+                    StageID.Region.SPACE_STATION,
+                    StageID.Region.STUMP_TEMPLE,
+                )
             )
         ),
         (
@@ -63,23 +61,24 @@ main_segment: Final[Sequence[StageID]] = tuple(
             StageID(region, number, difficulty)
             for difficulty, (region, number) in product(
                 (StageID.Difficulty.EASY, StageID.Difficulty.HARD),
-                chain(
-                    product(
-                        (
-                            StageID.Region.THE_EMPTY_LOT,
-                            StageID.Region.NEIGHBORS_HOUSE,
-                            StageID.Region.SIZZLIN_DESERT,
-                            StageID.Region.CHILL_MOUNTAIN,
-                            StageID.Region.OCEAN_TREASURE,
-                            StageID.Region.SPACE_STATION,
-                        ),
-                        range(1, 12),
-                    ),
-                    ((StageID.Region.STUMP_TEMPLE, number) for number in range(1, 11)),
+                chain.from_iterable(
+                    ((region, number) for number in range(1, region.num_stages + 1))
+                    for region in (
+                        StageID.Region.THE_EMPTY_LOT,
+                        StageID.Region.NEIGHBORS_HOUSE,
+                        StageID.Region.SIZZLIN_DESERT,
+                        StageID.Region.CHILL_MOUNTAIN,
+                        StageID.Region.OCEAN_TREASURE,
+                        StageID.Region.SPACE_STATION,
+                        StageID.Region.STUMP_TEMPLE,
+                    )
                 ),
             )
         ),
-        (StageID(StageID.Region.CANDY_ISLAND_2, number) for number in range(1, 11)),
+        (
+            StageID(StageID.Region.CANDY_ISLAND_2, number)
+            for number in range(1, StageID.Region.CANDY_ISLAND_2.num_stages + 1)
+        ),
     )
 )
 survival_segment: Final[Sequence[StageID]] = tuple(
@@ -90,7 +89,7 @@ survival_segment: Final[Sequence[StageID]] = tuple(
             StageID.Difficulty.EASY,
             StageID.Difficulty.HARD,
         ),
-        range(1, 9),
+        range(1, StageID.Region.SURVIVAL.num_stages + 1),
     )
 )
 pal_addresses: Final[Mapping[int, Sequence[StageID]]] = frozendict(
